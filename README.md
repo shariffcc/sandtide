@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://shariffcc.github.io/sandtide/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="#the-look">The look</a> ·
   <a href="#change-settings-later">Settings</a> ·

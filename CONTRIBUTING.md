@@ -59,7 +59,7 @@ If you add a new part, record every file and setting it touches through the help
 
 ## Images and screenshots
 
-`docs/src/render.py` draws every README image from the tokens. The social preview (`docs/images/social-preview.png`, 1280×640) is uploaded by hand in the repository's Settings → General → Social preview.
+`docs/src/render.py` draws every README image from the tokens, and the website (`docs/index.html`, served by GitHub Pages from the `docs/` folder). The social preview (`docs/images/social-preview.png`, 1280×640) is uploaded by hand in the repository's Settings → General → Social preview.
 
 The two desktop screenshots (`docs/images/desktop-*.png`) are real ones, taken in a throwaway headless GNOME session so no personal data shows.
 
