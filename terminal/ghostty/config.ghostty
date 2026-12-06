@@ -1,0 +1,24 @@
+# @NAME@ — Ghostty settings. Managed by install.sh; included from your main config.
+# Anything you set in your main config AFTER the include line wins.
+
+# Follows GNOME's Light/Dark setting.
+theme = light:@NAME@-Light,dark:@NAME@-Dark
+
+# font-family stacks as fallbacks; the empty value clears earlier ones first.
+font-family = ""
+font-family = @MONO@
+font-feature = calt
+
+# Titlebar and tabs use the terminal colors, so the window reads as one sheet of paper.
+window-theme = ghostty
+window-padding-x = 14
+window-padding-y = 10
+window-padding-balance = true
+
+# Block cursor in the accent color: a thin bar in pastel cyan is too faint on light paper.
+cursor-style = block
+cursor-style-blink = false
+shell-integration-features = no-cursor
+
+unfocused-split-opacity = 0.92
+mouse-hide-while-typing = true

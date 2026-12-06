@@ -1,0 +1,4 @@
+/* @NAME@: colors and titlebar buttons now come from the @NAME@-Light / @NAME@-Dark
+   GTK3 theme, so this file is intentionally empty. Your previous gtk.css is backed up
+   under ~/.local/state/@NAME_LC@/backup/ and uninstall.sh puts it back.
+   Rules you add here apply on top of the theme. */

@@ -1,0 +1,95 @@
+// Sandtide additions for GTK3, on top of adw-gtk3: thin outline + pop shadow on raised
+// buttons, cards and popovers; text selection; site-color titlebar pills.
+// GTK3 has no `transform`, so hover only grows the shadow.
+
+// ---------- buttons ----------
+button:not(.flat):not(.titlebutton):not(.link),
+headerbar button:not(.flat):not(.titlebutton),
+.titlebar button:not(.flat):not(.titlebutton) {
+  border: $st-border-width solid $st-outline;
+  box-shadow: $st-pop-shadow;
+
+  &:hover { box-shadow: $st-pop-shadow-hover; }
+  &:active, &:checked:active { box-shadow: none; }
+  &:checked { background-color: $st-selection; color: $st-onselection; }
+  &:disabled { box-shadow: none; border-color: $st-rule; }
+  &:backdrop { box-shadow: $st-pop-shadow; }
+  &:backdrop:disabled { box-shadow: none; }
+}
+
+// Suggested / destructive keep their fill, with the same outline and shadow.
+button.suggested-action, button.destructive-action {
+  &:not(.flat) { border-color: $st-outline; }
+}
+
+// Linked groups: one outline per button, no doubled shadows inside the group.
+.linked > button:not(.flat),
+.linked > combobox > box > button.combo,
+.linked.vertical > button:not(.flat),
+spinbutton button,
+combobox button.combo,
+.inline-toolbar button,
+.path-bar button,
+notebook > header button,
+scrollbar button,
+.sidebar button.flat,
+treeview button,
+popover.menu button,
+modelbutton {
+  box-shadow: none;
+  &:hover, &:backdrop { box-shadow: none; }
+}
+
+// ---------- entries ----------
+entry, spinbutton:not(.vertical) {
+  border: $st-border-width solid $st-outline;
+  &:disabled { border-color: $st-rule; }
+}
+
+// ---------- cards, frames, popovers ----------
+.card, list.boxed-list, .app-notification {
+  border: $st-border-width solid $st-outline;
+  border-radius: $st-radius;
+  box-shadow: $st-pop-shadow;
+}
+
+popover.background, popover.menu {
+  border: $st-border-width solid $st-outline;
+  box-shadow: $st-pop-shadow;
+}
+
+// ---------- text selection ----------
+selection,
+*:selected selection,
+label selection,
+entry selection,
+textview text selection,
+textview text selection:focus {
+  background-color: $st-selection;
+  color: $st-onselection;
+}
+
+// ---------- titlebar pills ----------
+headerbar button.titlebutton:not(.appmenu),
+.titlebar button.titlebutton:not(.appmenu),
+.default-decoration button.titlebutton:not(.appmenu) {
+  min-width: 22px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0 3px;
+  border: $st-border-width solid $st-outline;
+  border-radius: 9999px;
+  box-shadow: none;
+  color: transparent; // hide the symbolic glyph
+  -gtk-icon-shadow: none;
+  background-image: none;
+
+  &:hover { box-shadow: $st-pop-shadow; }
+  &:active, &:hover:active { box-shadow: none; }
+  &:backdrop { opacity: 0.6; box-shadow: none; }
+  &:backdrop:hover { opacity: 1; }
+
+  &.minimize, &.minimize:hover, &.minimize:backdrop { background-color: $st-pill-minimize; }
+  &.maximize, &.maximize:hover, &.maximize:backdrop { background-color: $st-pill-maximize; }
+  &.close, &.close:hover, &.close:backdrop { background-color: $st-pill-close; }
+}

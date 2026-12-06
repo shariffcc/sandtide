@@ -1,0 +1,16 @@
+adw-gtk3 v5.3 (2024-03-16), GTK3 part only
+Upstream: https://github.com/lassekongo83/adw-gtk3
+Commit:   22a3b9374369640993e4a7ab84f8acc72318e501
+Path:     gtk/src/adw-gtk3/gtk-3.0/
+License:  LGPL-2.1 (see LICENSE in this folder)
+
+The files in this folder are an unmodified copy of upstream.
+
+Changes made when building (see ../radius.patch, ../main.scss, ../_sandtide.scss
+and ../../gtk/):
+- radius.patch adds `!default` to the five radius variables in _common.scss,
+  so Sandtide can set them. It is applied to a temporary copy at build time.
+- Sandtide's named colors are defined after _defaults.scss and replace adw-gtk3's
+  color values; the focus color is set after _colors.scss.
+- _sandtide.scss is appended after the upstream partials: outline + offset
+  shadow on buttons, cards and popovers, text selection, and titlebar buttons.

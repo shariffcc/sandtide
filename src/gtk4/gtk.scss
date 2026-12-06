@@ -1,0 +1,105 @@
+// Sandtide for GTK4 / libadwaita 1.5 -> ~/.config/gtk-4.0/gtk.css (one file per mode).
+// GTK 4.14 has no @media (prefers-color-scheme) in user CSS, so light and dark are two
+// compiled files and the active one is copied to gtk.css by apply-mode.sh.
+//
+// User CSS has the highest priority, so plain selectors win over libadwaita.
+// libadwaita 1.5 has no radius/selection/focus variables: the selector list below is
+// kept short on purpose. Unofficial overrides; a GNOME update may need them adjusted.
+//
+// scripts/build.sh compiles an entry that imports the token + accent partials first.
+
+@import 'gtk/roles';
+@import 'gtk/named-colors';
+
+// ---------- buttons: outline + pop shadow, lift on hover, press on click ----------
+button:not(.flat):not(.link):not(.osd):not(.circular) {
+  border: $st-border-width solid $st-outline;
+  border-radius: $st-radius-sm;
+  box-shadow: $st-pop-shadow;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 120ms;
+
+  &:hover { box-shadow: $st-pop-shadow-hover; transform: translate(-1px, -1.5px); }
+  &:active { box-shadow: none; transform: translate(nth($pop-shadow, 1), nth($pop-shadow, 2)); }
+  &:checked { background-color: $st-selection; color: $st-onselection; }
+  &:disabled { box-shadow: none; border-color: $st-rule; transform: none; }
+}
+
+// Inside groups and composite widgets: no per-button shadow or movement.
+.linked > button:not(.flat),
+.linked > menubutton > button,
+.linked > dropdown > button,
+splitbutton > button,
+splitbutton > menubutton > button,
+spinbutton > button,
+tabbar tab button,
+windowcontrols > button,
+searchbar button,
+calendar button {
+  &, &:hover, &:active { box-shadow: none; transform: none; }
+}
+.linked:not(.vertical), splitbutton {
+  border-radius: $st-radius-sm;
+  box-shadow: $st-pop-shadow;
+}
+
+// ---------- entries ----------
+entry, spinbutton, dropdown > button, combobox > box > button {
+  border: $st-border-width solid $st-outline;
+  border-radius: $st-radius-sm;
+}
+
+// ---------- cards, boxed lists, popovers ----------
+.card, list.boxed-list, .boxed-list {
+  border: $st-border-width solid $st-outline;
+  border-radius: $st-radius;
+  box-shadow: $st-pop-shadow;
+}
+
+popover > contents {
+  border: $st-border-width solid $st-outline;
+  border-radius: $st-radius;
+  box-shadow: $st-pop-shadow;
+}
+popover > arrow { border: $st-border-width solid $st-outline; }
+
+// ---------- selection and focus ----------
+selection,
+text > selection,
+text > selection:focus-within,
+label > selection {
+  background-color: $st-selection;
+  color: $st-onselection;
+}
+
+:focus-visible { outline-color: $st-focus; }
+
+// ---------- titlebar pills (the glyph image becomes the pill) ----------
+windowcontrols > button {
+  &, &:hover, &:active {
+    background: none;
+    border: none;
+    box-shadow: none;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 3px;
+  }
+
+  > image {
+    min-width: 22px;
+    min-height: 12px;
+    padding: 0;
+    -gtk-icon-size: 10px;
+    border: $st-border-width solid $st-outline;
+    border-radius: 9999px;
+    color: transparent; // hide the symbolic glyph
+    box-shadow: none;
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+  }
+  &:hover > image { box-shadow: $st-pop-shadow; transform: translate(-0.5px, -1px); }
+  &:active > image { box-shadow: none; transform: none; }
+
+  &.minimize > image { background-color: $st-pill-minimize; }
+  &.maximize > image { background-color: $st-pill-maximize; }
+  &.close > image { background-color: $st-pill-close; }
+}
+windowcontrols:backdrop > button > image { opacity: 0.6; }

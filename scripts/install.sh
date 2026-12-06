@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+# Install the theme for the current user. Nothing here needs sudo.
+#
+#   ./scripts/install.sh                     interactive (asks for the accent)
+#   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
+#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk)
+#   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
+#                                            neofetch extras | editor)
+#   ./scripts/install.sh --dry-run           show what would change
+#
+# Components (default: all available): terminal gtk
+# Undo everything with ./scripts/uninstall.sh
+
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/lib/common.sh"
+
+COMPONENTS_ALL="terminal gtk"
+ONLY=""
+SKIP=""
+ACCENT_ARG=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--accent) ACCENT_ARG="${2:-}"; shift ;;
+		--accent=*) ACCENT_ARG="${1#*=}" ;;
+		--only) ONLY="${2:-}"; shift ;;
+		--only=*) ONLY="${1#*=}" ;;
+		--skip) SKIP="${2:-}"; shift ;;
+		--skip=*) SKIP="${1#*=}" ;;
+		--dry-run|-n) DRY_RUN=1 ;;
+		-h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		*) die "unknown option: $1" ;;
+	esac
+	shift
+done
+want() { [ -z "$ONLY" ] || [[ ",$ONLY," == *",$1,"* ]]; }
+skip() { [[ ",$SKIP," == *",$1,"* ]] && info "$1 — skipped (--skip)"; }
+
+# ---------- accent ----------
+ACCENT_FILE="$CONFIG/$NAME_LC/accent.sh"
+current_accent="cyan"
+[ -r "$ACCENT_FILE" ] && current_accent="$(sed -n 's/^SD_ACCENT=//p' "$ACCENT_FILE")"
+if [ -z "$ACCENT_ARG" ] && [ -t 0 ]; then
+	say "${c_b}$NAME${c_0} — accent color: $(accent_list)"
+	read -r -p "Accent [$current_accent]: " ACCENT_ARG
+fi
+set_accent "${ACCENT_ARG:-$current_accent}"
+step "Installing $NAME (accent: $ACCENT)$([ "$DRY_RUN" = 1 ] && echo ' — dry run')"
+
+render_accent_file() {
+	track "$ACCENT_FILE"
+	run mkdir -p "$(dirname "$ACCENT_FILE")"
+	[ "$DRY_RUN" = 1 ] || printf 'SD_ACCENT=%s\nSD_ACCENT_ANSI=%s\n' "$ACCENT" "$ACCENT_ANSI" > "$ACCENT_FILE"
+}
+
+# ---------- terminal ----------
+install_ghostty() {
+	has ghostty || { info "ghostty not found — skipped"; return 0; }
+	step "Ghostty"
+	local dir="$CONFIG/ghostty" mode main
+	for mode in Light Dark; do
+		render "$REPO/terminal/ghostty/themes/$ACCENT/$mode" "$dir/themes/$NAME-$mode"
+	done
+	render "$REPO/terminal/ghostty/config.ghostty" "$dir/$NAME_LC.ghostty"
+	main="$dir/config.ghostty"
+	[ -f "$main" ] || { [ -f "$dir/config" ] && main="$dir/config"; }
+	if [ ! -f "$main" ]; then track "$main"; run mkdir -p "$dir"; run touch "$main"; fi
+	add_block "$main" "config-file = $NAME_LC.ghostty"
+	if [ "$DRY_RUN" != 1 ] && ! ghostty +validate-config >/dev/null 2>&1; then
+		warn "ghostty reports config problems: run 'ghostty +validate-config'"
+	fi
+}
+
+install_gnome_terminal() {
+	has gnome-terminal && has dconf || { info "GNOME Terminal not found — skipped"; return 0; }
+	step "GNOME Terminal profiles"
+	local root="/org/gnome/terminal/legacy/profiles:/" dump="$BACKUP_DIR/gnome-terminal-profiles.dconf"
+	# shellcheck source=/dev/null
+	. "$REPO/terminal/gnome-terminal/uuids"
+	if ! manifest_has "dconf $root $dump"; then
+		run mkdir -p "$BACKUP_DIR"
+		[ "$DRY_RUN" = 1 ] || dconf dump "$root" > "$dump"
+		[ "$DRY_RUN" = 1 ] || {
+			printf 'list=%s\ndefault=%s\n' "$(gsettings get org.gnome.Terminal.ProfilesList list)" \
+				"$(gsettings get org.gnome.Terminal.ProfilesList default)" > "$dump.keys"
+		}
+		manifest_add "dconf $root $dump"
+		info "backed up GNOME Terminal profiles"
+	fi
+	if [ "$DRY_RUN" = 1 ]; then info "(dry-run) dconf load $ACCENT profiles"; return 0; fi
+	sed -e "s|@NAME@|$NAME|g" -e "s|@MONO@|$MONO|g" "$REPO/terminal/gnome-terminal/$ACCENT.dconf" | dconf load "$root"
+	local list
+	list="$(gsettings get org.gnome.Terminal.ProfilesList list)"
+	for id in "$light" "$dark"; do
+		[[ "$list" == *"$id"* ]] || list="${list%]}, '$id']"
+	done
+	gsettings set org.gnome.Terminal.ProfilesList list "$list"
+	if [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'" ]; then
+		gsettings set org.gnome.Terminal.ProfilesList default "$dark"
+	else
+		gsettings set org.gnome.Terminal.ProfilesList default "$light"
+	fi
+	info "added '$NAME Light' and '$NAME Dark' (default follows the current mode)"
+}
+
+install_starship() {
+	has starship || { info "starship not found — skipped"; return 0; }
+	step "starship prompt"
+	render "$REPO/terminal/starship.toml" "${STARSHIP_CONFIG:-$CONFIG/starship.toml}"
+}
+
+install_shell_env() {
+	step "Shell colors (LS_COLORS, bat, fzf, eza)"
+	render "$REPO/terminal/cli/dircolors" "$CONFIG/$NAME_LC/dircolors"
+	render "$REPO/terminal/cli/shell.sh" "$CONFIG/$NAME_LC/shell.sh"
+	local line="[ -r \"\${XDG_CONFIG_HOME:-\$HOME/.config}/$NAME_LC/shell.sh\" ] && . \"\${XDG_CONFIG_HOME:-\$HOME/.config}/$NAME_LC/shell.sh\""
+	local rc
+	for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
+		[ -f "$rc" ] && add_block "$rc" "$line"
+	done
+}
+
+install_vim() {
+	has vim || has nvim || { info "vim not found — skipped"; return 0; }
+	step "vim colorscheme"
+	render "$REPO/terminal/cli/vim/colors.vim" "$HOME/.vim/colors/$NAME_LC.vim"
+	render "$REPO/terminal/cli/vim/plugin.vim" "$HOME/.vim/plugin/$NAME_LC.vim"
+}
+
+install_neofetch() {
+	has neofetch || { info "neofetch not found — skipped"; return 0; }
+	step "neofetch logo"
+	local dir="$CONFIG/neofetch" cfg="$CONFIG/neofetch/config.conf" bright=$((ACCENT_ANSI + 8))
+	render "$REPO/terminal/cli/neofetch/logo.txt" "$dir/$NAME_LC-logo.txt"
+	track "$cfg"
+	[ "$DRY_RUN" = 1 ] && return 0
+	[ -f "$cfg" ] || { mkdir -p "$dir"; neofetch --print_config > "$cfg"; }
+	sed -i \
+		-e "s|^image_backend=.*|image_backend=\"ascii\"|" \
+		-e "s|^image_source=.*|image_source=\"$dir/$NAME_LC-logo.txt\"|" \
+		-e "s|^ascii_colors=.*|ascii_colors=($ACCENT_ANSI fg $bright)|" \
+		-e "s|^colors=.*|colors=($ACCENT_ANSI fg 8 $ACCENT_ANSI 8 fg)|" \
+		"$cfg"
+	info "updated $cfg"
+}
+
+install_extras() {
+	if has btop; then
+		step "btop"
+		local cfg="$CONFIG/btop/btop.conf"
+		track "$cfg"
+		if [ "$DRY_RUN" != 1 ]; then
+			mkdir -p "$(dirname "$cfg")"; touch "$cfg"
+			sed -i -e '/^color_theme *=/d' -e '/^theme_background *=/d' "$cfg"
+			grep -v '^#' "$REPO/terminal/cli/btop.conf" >> "$cfg"
+		fi
+	fi
+	if has delta; then
+		step "git-delta"
+		local inc="$CONFIG/$NAME_LC/delta.gitconfig"
+		render "$REPO/terminal/cli/delta.gitconfig" "$inc"
+		if ! git config --global --get-all include.path 2>/dev/null | grep -xF "$inc" >/dev/null; then
+			run git config --global --add include.path "$inc"
+			manifest_add "gitinclude $inc"
+		fi
+	fi
+}
+
+# ---------- gtk ----------
+install_gtk() {
+	if ! has sassc; then
+		warn "sassc is missing, so the GTK themes were skipped. Install it with: sudo apt install sassc"
+		return 0
+	fi
+	step "GTK3 and GTK4 themes"
+	if [ "$DRY_RUN" = 1 ]; then info "(dry-run) build themes for accent $ACCENT"
+	else "$REPO/scripts/build.sh" --accent "$ACCENT" | sed 's/^/  /'; fi
+	local mode Mode g3="$CONFIG/gtk-3.0" g4="$CONFIG/gtk-4.0"
+	mode="$(color_mode)"; Mode="Light"; [ "$mode" = dark ] && Mode="Dark"
+
+	# GTK3: theme folders + gtk-theme. Your old gtk-3.0/gtk.css is backed up and replaced
+	# by a stub, since its titlebar rules would cover the theme's.
+	copy "$REPO/themes/$NAME-Light" "$HOME/.themes/$NAME-Light"
+	copy "$REPO/themes/$NAME-Dark" "$HOME/.themes/$NAME-Dark"
+	render "$REPO/src/gtk/gtk3-user.css" "$g3/gtk.css"
+	set_gsetting org.gnome.desktop.interface gtk-theme "$NAME-$Mode"
+
+	# GTK4/libadwaita: both variants live next to gtk.css; gtk.css is a copy of the active one.
+	copy "$REPO/themes/gtk4/$NAME_LC-light.css" "$g4/$NAME_LC-light.css"
+	copy "$REPO/themes/gtk4/$NAME_LC-dark.css" "$g4/$NAME_LC-dark.css"
+	copy "$REPO/themes/gtk4/$NAME_LC-$mode.css" "$g4/gtk.css"
+
+	# Switch helper (the Phase 4 auto-switcher calls the same script)
+	render "$REPO/src/gtk/apply-mode.sh" "$CONFIG/$NAME_LC/apply-mode.sh"
+	run chmod +x "$CONFIG/$NAME_LC/apply-mode.sh"
+}
+
+install_editor_schemes() {
+	local data="${XDG_DATA_HOME:-$HOME/.local/share}" mode
+	if has gnome-text-editor || [ -d /usr/share/gtksourceview-5 ]; then
+		step "Text Editor color schemes"
+		for mode in light dark; do
+			render "$REPO/apps/gtksourceview/$ACCENT/$mode.xml" "$data/gtksourceview-5/styles/$NAME_LC-$mode.xml"
+		done
+		# Text Editor picks the dark one itself through the scheme's dark-variant metadata.
+		set_gsetting org.gnome.TextEditor style-scheme "$NAME_LC-light"
+	fi
+	if has gedit; then
+		step "gedit color schemes"
+		local dir="$data/libgedit-gtksourceview-300/styles"
+		for mode in light dark; do
+			render "$REPO/apps/gtksourceview/$ACCENT/$mode.xml" "$dir/$NAME_LC-$mode.xml"
+			# gedit's GtkSourceView fork rejects <metadata> and would skip the whole file
+			[ "$DRY_RUN" = 1 ] || sed -i '/<metadata>/,/<\/metadata>/d' "$dir/$NAME_LC-$mode.xml"
+		done
+		set_gsetting org.gnome.gedit.preferences.editor scheme "$NAME_LC-$(color_mode)"
+	fi
+}
+
+render_accent_file
+
+if want terminal; then
+	skip font || { step "Font: $MONO"; ensure_font; }
+	skip ghostty || install_ghostty
+	skip gnome-terminal || install_gnome_terminal
+	skip starship || install_starship
+	skip shell || install_shell_env
+	skip vim || install_vim
+	skip neofetch || install_neofetch
+	skip extras || install_extras
+fi
+
+if want gtk; then
+	install_gtk
+	skip editor || install_editor_schemes
+fi
+
+step "Done."
+info "Backups and the change log: $STATE_DIR"
+info "Open a new terminal and restart open apps to see the changes. Undo with: ./scripts/uninstall.sh"

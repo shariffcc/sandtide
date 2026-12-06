@@ -1,0 +1,160 @@
+# shellcheck shell=bash
+# Shared helpers for install.sh / uninstall.sh.
+#
+# Every change is recorded in a manifest so uninstall.sh can undo it exactly:
+#   backup  <path>          file existed: original saved under $BACKUP_DIR, restore on uninstall
+#   created <path>          file did not exist: delete on uninstall
+#   block   <path>          marked block added to a user file (rc files): remove on uninstall
+#   dconf   <dir> <dump>    dconf dir dumped before changes: reset + reload on uninstall
+#   gitinclude <path>       include.path added to ~/.gitconfig: unset on uninstall
+#   gsetting <schema> <key> <old-value>   gsettings key changed: set back on uninstall
+# A path is backed up only the FIRST time, so reinstalling never overwrites your original.
+
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck source=/dev/null
+. "$REPO/theme.conf"
+NAME_LC="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]')"
+MONO="JetBrains Mono"
+
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/${NAME_LC}"
+BACKUP_DIR="$STATE_DIR/backup"
+MANIFEST="$STATE_DIR/manifest"
+MARK_BEGIN="# >>> ${NAME_LC} >>>"
+MARK_END="# <<< ${NAME_LC} <<<"
+DRY_RUN="${DRY_RUN:-0}"
+
+c_dim=$'\e[2m'; c_ok=$'\e[32m'; c_warn=$'\e[33m'; c_err=$'\e[31m'; c_b=$'\e[1m'; c_0=$'\e[0m'
+say()  { printf '%s\n' "$*"; }
+step() { printf '%s==>%s %s%s%s\n' "$c_ok" "$c_0" "$c_b" "$*" "$c_0"; }
+info() { printf '    %s%s%s\n' "$c_dim" "$*" "$c_0"; }
+warn() { printf '%s  ! %s%s\n' "$c_warn" "$*" "$c_0"; }
+die()  { printf '%s  ✘ %s%s\n' "$c_err" "$*" "$c_0" >&2; exit 1; }
+has()  { command -v "$1" >/dev/null 2>&1; }
+run()  { if [ "$DRY_RUN" = 1 ]; then info "(dry-run) $*"; else "$@"; fi; }
+
+manifest_has() { [ -f "$MANIFEST" ] && grep -qxF -- "$1" "$MANIFEST"; }
+manifest_add() {
+	[ "$DRY_RUN" = 1 ] && return 0
+	mkdir -p "$STATE_DIR"
+	manifest_has "$1" || printf '%s\n' "$1" >> "$MANIFEST"
+}
+
+# Remember the original state of a path before we touch it (first time only).
+track() {
+	local path="$1"
+	manifest_has "backup $path" && return 0
+	manifest_has "created $path" && return 0
+	if [ -e "$path" ] || [ -L "$path" ]; then
+		local dest="$BACKUP_DIR/${path#"$HOME"/}"
+		run mkdir -p "$(dirname "$dest")"
+		run cp -a "$path" "$dest"
+		manifest_add "backup $path"
+		info "backed up $path"
+	else
+		manifest_add "created $path"
+	fi
+}
+
+# Copy a repo file to $dest, filling in @NAME@ @NAME_LC@ @MONO@ @ACCENT@ @ACCENT_ANSI@ @ACCENT_NAME@.
+render() {
+	local src="$1" dest="$2"
+	track "$dest"
+	run mkdir -p "$(dirname "$dest")"
+	if [ "$DRY_RUN" = 1 ]; then info "(dry-run) write $dest"; return 0; fi
+	sed -e "s|@NAME_LC@|$NAME_LC|g" -e "s|@NAME@|$NAME|g" -e "s|@MONO@|$MONO|g" \
+		-e "s|@ACCENT_ANSI@|$ACCENT_ANSI|g" -e "s|@ACCENT_NAME@|$ACCENT_NAME|g" -e "s|@ACCENT@|$ACCENT|g" \
+		"$src" > "$dest"
+	info "wrote $dest"
+}
+
+# Copy a file or directory as-is (no placeholder filling), replacing what's there.
+copy() {
+	local src="$1" dest="$2"
+	track "$dest"
+	run mkdir -p "$(dirname "$dest")"
+	run rm -rf -- "$dest"
+	run cp -r "$src" "$dest"
+	[ "$DRY_RUN" = 1 ] || info "wrote $dest"
+}
+
+# Set a gsettings key, logging its original value the first time.
+# Skipped quietly when the schema isn't installed (e.g. gedit missing).
+set_gsetting() {
+	local schema="$1" key="$2" value="$3" old
+	gsettings writable "$schema" "$key" >/dev/null 2>&1 || { info "$schema $key not available — skipped"; return 0; }
+	if ! { [ -f "$MANIFEST" ] && grep -q "^gsetting $schema $key " "$MANIFEST"; }; then
+		old="$(gsettings get "$schema" "$key")"
+		manifest_add "gsetting $schema $key $old"
+		[ "$DRY_RUN" = 1 ] || info "saved $schema $key = $old"
+	fi
+	run gsettings set "$schema" "$key" "$value"
+}
+
+# Current GNOME mode: light or dark.
+color_mode() {
+	case "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" in
+		*dark*) echo dark ;;
+		*) echo light ;;
+	esac
+}
+
+# Add (or replace) our marked block at the end of a user file.
+add_block() {
+	local file="$1" content="$2"
+	[ -f "$file" ] || return 0
+	if ! manifest_has "block $file"; then
+		# keep a one-time safety copy too, even though uninstall only removes the block
+		local dest="$BACKUP_DIR/${file#"$HOME"/}"
+		[ -e "$dest" ] || { run mkdir -p "$(dirname "$dest")"; run cp -a "$file" "$dest"; }
+	fi
+	if [ "$DRY_RUN" = 1 ]; then info "(dry-run) add block to $file"; return 0; fi
+	remove_block "$file"
+	printf '\n%s\n%s\n%s\n' "$MARK_BEGIN" "$content" "$MARK_END" >> "$file"
+	manifest_add "block $file"
+	info "added block to $file"
+}
+
+remove_block() {
+	local file="$1"
+	[ -f "$file" ] || return 0
+	grep -qxF "$MARK_BEGIN" "$file" || return 0
+	local tmp; tmp="$(mktemp)"
+	# drop the block and the one blank line add_block put before it
+	awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
+		$0 == b { skip = 1; if (have && prev == "") have = 0; next }
+		$0 == e { skip = 0; next }
+		skip { next }
+		{ if (have) print prev; prev = $0; have = 1 }
+		END { if (have) print prev }
+	' "$file" > "$tmp"
+	cat "$tmp" > "$file"   # keep owner/permissions of the original file
+	rm -f "$tmp"
+}
+
+# Accent name -> ANSI slot (terminal/accents.tsv) and starship color name.
+set_accent() {
+	ACCENT="$1"
+	ACCENT_ANSI="$(awk -v a="$ACCENT" '$1 == a { print $2 }' "$REPO/terminal/accents.tsv")"
+	[ -n "$ACCENT_ANSI" ] || die "unknown accent '$ACCENT' (choose: $(accent_list))"
+	local names=(black red green yellow blue purple cyan white)
+	ACCENT_NAME="${names[$ACCENT_ANSI]}"
+}
+accent_list() { awk '!/^#/ { printf "%s ", $1 }' "$REPO/terminal/accents.tsv"; }
+
+ensure_font() {
+	if fc-list : family 2>/dev/null | grep -i "^$MONO" >/dev/null; then info "$MONO already installed"; return 0; fi
+	has curl && has unzip || { warn "curl/unzip missing: install $MONO manually"; return 0; }
+	local ver="2.304" tmp dest="$HOME/.local/share/fonts/JetBrainsMono"
+	tmp="$(mktemp -d)"
+	info "downloading $MONO $ver (OFL-1.1)"
+	run curl -fsSL -o "$tmp/jb.zip" "https://github.com/JetBrains/JetBrainsMono/releases/download/v$ver/JetBrainsMono-$ver.zip"
+	run unzip -qo "$tmp/jb.zip" -d "$tmp/x"
+	track "$dest"
+	run mkdir -p "$dest"
+	run cp "$tmp"/x/fonts/ttf/JetBrainsMono-*.ttf "$dest/"
+	run fc-cache -f "$dest" >/dev/null
+	rm -rf -- "$tmp"
+}

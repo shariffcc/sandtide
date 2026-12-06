@@ -1,0 +1,33 @@
+// Sandtide GTK3 theme: adw-gtk3 v5.3 (LGPL-2.1, see adw-gtk3/NOTICE) with Sandtide
+// colors, radius and shadow. Only colors, radius and the pop shadow/pills are changed.
+//
+// scripts/build.sh compiles an entry file that sets $variant and imports
+// _tokens-<mode>.scss and accents/_<accent>-<mode>.scss before this file. adw-gtk3's
+// partials come from a patched temp copy on the load path (see radius.patch).
+
+@import 'gtk/roles';
+
+// Radius (made overridable by radius.patch)
+$button_radius: $st-radius-sm;
+$menu_radius: $st-radius-sm;
+$window_radius: $st-radius;
+$popover_radius: $st-radius;
+$card_radius: $st-radius;
+
+@import 'functions';
+@import 'palette';
+@import 'defaults';
+@import 'gtk/named-colors'; // re-defines adw-gtk3's named colors
+@import 'colors';
+
+$focus_border_color: $st-focus;
+
+@import 'drawing';
+@import 'common';
+@import 'colors-public';
+@import 'custom';
+@import 'libhandy';
+@import 'granite';
+@import 'apps';
+
+@import 'gtk3/sandtide';

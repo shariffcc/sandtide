@@ -1,0 +1,13 @@
+# build output
+themes/
+icons/Sandtide-Light/*/
+icons/Sandtide-Dark/*/
+!icons/Sandtide-Light/index.theme
+!icons/Sandtide-Dark/index.theme
+# personal config backups (never commit)
+backup/
+node_modules/
+*.vsix
+
+# personal build spec (machine-specific paths/apps)
+PROMPT.md

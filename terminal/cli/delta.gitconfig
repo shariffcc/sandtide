@@ -1,0 +1,15 @@
+# @NAME@ — git-delta. ANSI-only. Included from ~/.gitconfig by install.sh if delta is installed.
+[delta]
+	syntax-theme = ansi
+	line-numbers = true
+	file-style = bold @ACCENT_ANSI@
+	file-decoration-style = @ACCENT_ANSI@ ul
+	hunk-header-style = file line-number syntax
+	hunk-header-decoration-style = 8 box
+	minus-style = 1
+	minus-emph-style = bold reverse 1
+	plus-style = 2
+	plus-emph-style = bold reverse 2
+	line-numbers-minus-style = 1
+	line-numbers-plus-style = 2
+	line-numbers-zero-style = 8

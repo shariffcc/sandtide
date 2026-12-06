@@ -9,7 +9,7 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 - pastel tile colors
 - JetBrains Mono
 
-> **Status: work in progress.** Only the terminal part can be installed today. The table below shows what's done.
+> **Status: work in progress.** The terminal and GTK parts can be installed today. The table below shows what's done.
 
 ## What it covers
 
@@ -18,7 +18,7 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 | Design tokens, accent system, live preview page | ✅ done |
 | Terminal: Ghostty, GNOME Terminal, starship prompt, LS_COLORS, vim, neofetch, bat/fzf/btop/delta/eza | ✅ done |
 | htop colors (its default scheme puts black text on cyan, which fails in light mode, so the light/dark switcher will flip its scheme) | planned |
-| GTK3 and GTK4/libadwaita apps | planned |
+| GTK3 and GTK4/libadwaita apps, Text Editor and gedit color schemes | ✅ done (light/dark switch is manual until the switcher lands) |
 | GNOME Shell (top bar, quick settings, notifications, overview) and dock | planned |
 | Automatic light/dark switching for GTK3, Shell, icons, cursor and terminal | planned |
 | Icons (folders, places, mimetypes), cursor | planned |
@@ -36,15 +36,26 @@ Pick one of 8 accents when you install. Each one is built from the site's tile c
 ```sh
 ./scripts/install.sh                       # interactive: asks for the accent
 ./scripts/install.sh --accent violet       # or set it directly; run again to change it
+./scripts/install.sh --only gtk            # install one component (terminal, gtk)
 ./scripts/install.sh --skip neofetch,vim   # leave parts out
 ./scripts/install.sh --dry-run             # show what would change
 ./scripts/uninstall.sh                     # restore everything exactly as it was
 ```
 
-No sudo needed. The installer:
+No sudo needed. The GTK part needs `sassc` (`sudo apt install sassc`); without it the installer skips that part. The installer:
 - backs up every file before its first change, to `~/.local/state/sandtide/backup/`
 - keeps a log of every change, so `uninstall.sh` can undo it
 - adds only small marked blocks to `~/.zshrc`, `~/.bashrc` and the Ghostty config, and never rewrites them
+
+### Switching light and dark (for now)
+
+GTK 4.14 can't switch colors inside one `gtk.css`, so there is one file per mode. Until the automatic switcher is done, run this after you change Light/Dark in Settings, then restart open apps:
+
+```sh
+~/.config/sandtide/apply-mode.sh
+```
+
+It switches the GTK3 theme, the GTK4 `gtk.css` and the gedit color scheme. Text Editor picks the matching scheme by itself.
 
 The prompt chips use Nerd Font glyphs. Ghostty has them built in. In other terminals, install any Nerd Font for the glyphs.
 
@@ -70,12 +81,15 @@ The full contrast table is on the preview page.
 
 ## For contributors
 
-The design tokens come from the site's `app.css`. The generated files are committed: `src/tokens.json`, `src/_tokens-*.scss` and `src/accents/`. So you don't need the site source to build or install the theme.
+The design tokens come from the site's `app.css`. The generated files are committed: `src/tokens.json`, `src/_tokens-*.scss`, `src/accents/`, `terminal/` and `apps/gtksourceview/`. So you don't need the site source to build or install the theme.
 
 To regenerate them after the site changes, run:
 
 ```sh
 node scripts/sync-tokens.mjs path/to/app.css
+node scripts/gen-terminal.mjs
+node scripts/gen-editor.mjs      # Text Editor / gedit schemes
+./scripts/build.sh --all         # check that every accent compiles
 ```
 
 Never hand-edit hex values. Change the source or the derivation rules in `scripts/sync-tokens.mjs`.
@@ -86,10 +100,12 @@ Never hand-edit hex values. Change the source or the derivation rules in `script
 - GNOME 46 has no system accent-color picker, so the accent comes from the installer.
 - Snap apps don't read themes from `~/.themes`.
 - Flatpak apps need an override. The installer will offer it.
+- GTK2 apps (for example GIMP 2.10) can't use the theme.
+- Open libadwaita apps keep their colors until they are restarted.
 
 ## Credits and license
 
-- The GTK3 theme will be based on [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (LGPL-2.1).
+- The GTK3 theme is based on [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) v5.3 (LGPL-2.1). It is vendored unchanged in `src/gtk3/adw-gtk3/`; `src/gtk3/adw-gtk3/NOTICE` lists what Sandtide changes at build time.
 - [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL-1.1) is downloaded by the installer, not bundled.
 
 Sandtide is licensed under the [GPL-3.0-or-later](LICENSE). © Shariff

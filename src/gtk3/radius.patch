@@ -1,0 +1,19 @@
+--- a/_common.scss
++++ b/_common.scss
+@@ -2,11 +2,11 @@
+ $asset_suffix: if($variant=='dark', '-dark', '');
+ $backdrop_transition: 200ms ease-out;
+ $button_transition: all 200ms $ease-out-quad;
+-$button_radius: 6px;
+-$menu_radius: 8px;
+-$window_radius: $button_radius + 6;
+-$popover_radius: $window_radius;
+-$card_radius: $button_radius + 6;
++$button_radius: 6px !default;
++$menu_radius: 8px !default;
++$window_radius: $button_radius + 6 !default;
++$popover_radius: $window_radius !default;
++$card_radius: $button_radius + 6 !default;
+ $disabled_opacity: 0.5;
+ 
+ // Optional compact sizes for buttons, headerbar and headerbar widgets

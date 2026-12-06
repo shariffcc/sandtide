@@ -1,0 +1,48 @@
+// Sandtide color roles for GTK3 and GTK4. Shared by both toolkits so they can't drift.
+// Import after a _tokens-<mode>.scss and its src/accents/_<accent>-<mode>.scss.
+// Every value is a token, an accent role or an ANSI color: never a hex literal.
+
+// Surfaces
+$st-window: $paper;
+$st-view: $sheet;
+$st-header: $paper;
+$st-sidebar: $card;
+$st-card: $card;
+$st-popover: $sheet;
+$st-dialog: $sheet;
+
+// Text
+$st-fg: $ink;
+$st-fg-dim: $muted;
+
+// Thin outline and hard "pop" shadow. The site's --pop is ~1.1:1 on dark paper, so dark
+// mode uses --line for the shadow and --muted for the outline.
+$st-outline: if($is-dark, $muted, $edge);
+$st-rule: $line; // subtle separators (header bottom, sidebar edge)
+$st-pop: if($is-dark, $line, $pop);
+// Offsets come from the site's --pop-shadow / --tilt-shadow, with our mode-aware color.
+$st-pop-shadow: nth($pop-shadow, 1) nth($pop-shadow, 2) 0 $st-pop;
+$st-pop-shadow-hover: nth($tilt-shadow, 1) nth($tilt-shadow, 2) 0 $st-pop;
+$st-border-width: 1px;
+
+// Accent: deep fill with paper (or ink) text, contrast-checked in sync-tokens.
+$st-accent: $cdeep;
+$st-onaccent: $onaccent;
+$st-selection: $c1; // ctile is ~1.0:1 on light paper
+$st-onselection: $ink;
+$st-focus: $focus; // >= 3:1 on paper
+
+// Status colors: the contrast-fitted ANSI colors (>= 4.5:1 on paper), with paper text on fills.
+$st-error: $ansi-1;
+$st-success: $ansi-2;
+$st-warning: $ansi-3;
+$st-onstatus: $paper;
+
+// Titlebar pills
+$st-pill-minimize: $sun;
+$st-pill-maximize: $m2;
+$st-pill-close: $rose;
+
+// Radius
+$st-radius: $radius;
+$st-radius-sm: $radius-sm;

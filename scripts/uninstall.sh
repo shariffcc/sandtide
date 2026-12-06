@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Undo everything install.sh did, using its change log (newest change first).
+#
+#   ./scripts/uninstall.sh            restore originals, remove files we created
+#   ./scripts/uninstall.sh --dry-run  show what would happen
+
+# shellcheck source=lib/common.sh
+. "$(dirname "$0")/lib/common.sh"
+
+case "${1:-}" in
+	--dry-run|-n) DRY_RUN=1 ;;
+	"") ;;
+	*) die "unknown option: $1" ;;
+esac
+
+[ -f "$MANIFEST" ] || die "nothing to undo: no change log at $MANIFEST"
+step "Uninstalling $NAME$([ "$DRY_RUN" = 1 ] && echo ' — dry run')"
+
+tac "$MANIFEST" | while read -r kind path extra; do
+	case "$kind" in
+		backup)
+			src="$BACKUP_DIR/${path#"$HOME"/}"
+			if [ -e "$src" ] || [ -L "$src" ]; then
+				run rm -rf -- "$path"
+				run cp -a "$src" "$path"
+				info "restored $path"
+			else
+				warn "backup missing for $path — left as is"
+			fi ;;
+		created)
+			if [ -e "$path" ] || [ -L "$path" ]; then run rm -rf -- "$path"; info "removed $path"; fi
+			[ "$DRY_RUN" = 1 ] || rmdir --ignore-fail-on-non-empty "$(dirname "$path")" 2>/dev/null || true ;;
+		block)
+			if [ "$DRY_RUN" = 1 ]; then info "(dry-run) remove block from $path"; else remove_block "$path"; info "removed block from $path"; fi ;;
+		dconf)
+			if [ "$DRY_RUN" = 1 ]; then info "(dry-run) restore dconf $path"; else
+				dconf reset -f "$path"
+				dconf load "$path" < "$extra"
+				if [ -f "$extra.keys" ]; then
+					gsettings set org.gnome.Terminal.ProfilesList list "$(sed -n 's/^list=//p' "$extra.keys")"
+					gsettings set org.gnome.Terminal.ProfilesList default "$(sed -n 's/^default=//p' "$extra.keys")"
+				fi
+				info "restored dconf $path"
+			fi ;;
+		gitinclude)
+			run git config --global --fixed-value --unset-all include.path "$path" || true
+			info "removed git include $path" ;;
+		gsetting)
+			# line: gsetting <schema> <key> <old value, may contain spaces>
+			key="${extra%% *}"; old="${extra#* }"
+			if gsettings writable "$path" "$key" >/dev/null 2>&1; then
+				run gsettings set "$path" "$key" "$old"
+				info "restored $path $key = $old"
+			fi ;;
+	esac
+done
+
+if [ "$DRY_RUN" != 1 ]; then
+	rmdir --ignore-fail-on-non-empty "$CONFIG/$NAME_LC" 2>/dev/null || true
+	mv "$MANIFEST" "$MANIFEST.undone-$(date +%Y%m%d-%H%M%S)"
+	info "change log archived; backups kept in $BACKUP_DIR"
+fi
+step "Done. Open a new terminal and restart open apps."
