@@ -17,7 +17,13 @@ export const PLACES = {
 	templates: { family: 'slate', glyph: 'template', label: 'Templates' },
 	public: { family: 'mint', glyph: 'share', label: 'Public' },
 	trash: { family: 'slate', glyph: null, label: 'Trash', shape: 'trash' },
-	'trash-full': { family: 'slate', glyph: null, label: 'Trash (full)', shape: 'trash', full: true }
+	'trash-full': { family: 'slate', glyph: null, label: 'Trash (full)', shape: 'trash', full: true },
+	'folder-open': { family: 'cyan', glyph: null, label: 'Folder (open)', open: true },
+	remote: { family: 'peri', glyph: 'globe', label: 'Remote' },
+	harddisk: { family: 'slate', glyph: null, label: 'Hard disk', shape: 'drive' },
+	removable: { family: 'orange', glyph: null, label: 'Removable', shape: 'usb' },
+	network: { family: 'peri', glyph: 'globe', label: 'Network', shape: 'tile' },
+	server: { family: 'slate', glyph: null, label: 'Server', shape: 'server' }
 };
 
 // Tile families from the site: [base, tier2, tier3]. Single-token families repeat.
@@ -42,10 +48,16 @@ const GLYPHS = {
 	picture: { d: 'M3.5 3h9A1.5 1.5 0 0 1 14 4.5v7a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7A1.5 1.5 0 0 1 3.5 3ZM2.5 11.5l3.8-4 3 3 1.5-1.5 2.7 2.7', fill: '<circle cx="10.6" cy="6.2" r="1.2"/>' },
 	play: { d: 'M4 3.5h8A2 2 0 0 1 14 5.5v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z', fill: '<path d="M6.8 5.8 10.6 8l-3.8 2.2Z"/>' },
 	template: { d: 'M3 3h4v4H3ZM9 3h4v4H9ZM3 9h4v4H3ZM9 9h4v4H9Z', dash: true },
-	share: { d: 'M5.5 7.2 10.5 4.8M5.5 8.8l5 2.4', fill: '<circle cx="4" cy="8" r="1.9"/><circle cx="12" cy="4" r="1.9"/><circle cx="12" cy="12" r="1.9"/>' }
+	share: { d: 'M5.5 7.2 10.5 4.8M5.5 8.8l5 2.4', fill: '<circle cx="4" cy="8" r="1.9"/><circle cx="12" cy="4" r="1.9"/><circle cx="12" cy="12" r="1.9"/>' },
+	globe: { d: 'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11ZM2.5 8h11M8 2.5c-2.2 2-2.2 9 0 11M8 2.5c2.2 2 2.2 9 0 11' }
 };
 
-const SW = 1.5; // outline width in 64-unit icon space
+// Outline width and shadow offset in 64-unit icon space. folderSVG sets them per call:
+// small sizes (16/24 px) need a heavier stroke to stay visible.
+let SW = 1.5;
+let GW = 1.5; // glyph stroke
+let SHX = 1.5;
+let SHY = 2.5;
 
 function glyph(name, cx, cy, size, color) {
 	const g = GLYPHS[name];
@@ -54,7 +66,7 @@ function glyph(name, cx, cy, size, color) {
 	const x = cx - size / 2;
 	const y = cy - size / 2;
 	return (
-		`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${color}" stroke-width="${SW / s}" stroke-linecap="round" stroke-linejoin="round"${g.dash ? ` stroke-dasharray="${1.6} ${1.2}"` : ''}>` +
+		`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${color}" stroke-width="${GW / s}" stroke-linecap="round" stroke-linejoin="round"${g.dash ? ` stroke-dasharray="${1.6} ${1.2}"` : ''}>` +
 		`<path d="${g.d}"/>` +
 		(g.fill ? `<g fill="${color}" stroke="none">${g.fill}</g>` : '') +
 		`</g>`
@@ -65,7 +77,7 @@ const pathEl = (d, fill, stroke, extra = '') =>
 	`<path d="${d}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${SW}" stroke-linejoin="round"` : ''}${extra}/>`;
 
 // Hard pop shadow: same silhouette, offset like --pop-shadow (1.5px 2.5px 0).
-const shadow = (d, pop) => `<path d="${d}" fill="${pop}" transform="translate(1.5 2.5)"/>`;
+const shadow = (d, pop) => `<path d="${d}" fill="${pop}" transform="translate(${SHX} ${SHY})"/>`;
 
 // Back face = base + pop overlay, so no colors are invented.
 const shade = (d, base, pop, a) => pathEl(d, base) + `<path d="${d}" fill="${pop}" fill-opacity="${a}"/>`;
@@ -75,10 +87,20 @@ const FRONT = 'M6 50V26q0-3 3-3h46q3 0 3 3v24q0 3-3 3H9q-3 0-3-3Z';
 const FLAT_BACK = 'M6 50V20q0-3 3-3h46q3 0 3 3v30q0 3-3 3H9q-3 0-3-3Z';
 const TILE = 'M19 6h26a13 13 0 0 1 13 13v26a13 13 0 0 1-13 13H19A13 13 0 0 1 6 45V19A13 13 0 0 1 19 6Z';
 const BIN = 'M15 19h34l-3.2 32.4Q45.5 54 43 54H21q-2.5 0-2.8-2.6Z';
+const FRONT_OPEN = 'M6 50 11 29q.8-3 3.8-3H56q3 0 2.2 3L53 50.4q-.8 2.6-3.6 2.6H9q-3 0-3-3Z';
+const DRIVE = 'M10 20h44q4 0 4 4v20q0 4-4 4H10q-4 0-4-4V24q0-4 4-4Z';
+const USB_BODY = 'M10 24h32q4 0 4 4v16q0 4-4 4H10q-4 0-4-4V28q0-4 4-4Z';
+const USB_PLUG = 'M46 29h10q2 0 2 2v10q0 2-2 2H46Z';
+const RACK_A = 'M10 10h44q4 0 4 4v12q0 4-4 4H10q-4 0-4-4V14q0-4 4-4Z';
+const RACK_B = 'M10 34h44q4 0 4 4v12q0 4-4 4H10q-4 0-4-4V38q0-4 4-4Z';
 
 export function folderSVG(place, t, opts = {}) {
 	const p = PLACES[place];
 	const { style = 'tab', dark = false } = opts;
+	SW = opts.sw ?? 1.5;
+	GW = opts.gw ?? SW;
+	SHX = 1.5 * (opts.shadowK ?? 1);
+	SHY = 2.5 * (opts.shadowK ?? 1);
 	const ink = dark ? t[opts.outline || 'muted'] : t.edge;
 	const pop = dark ? t[opts.pop || 'pop'] : t.pop;
 	const [b1, b2, b3] = FAMILIES[p.family].map((k) => t[k]);
@@ -86,7 +108,23 @@ export function folderSVG(place, t, opts = {}) {
 	const glyphColor = ink;
 	let body = '';
 
-	if (p.shape === 'trash') {
+	const led = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="${Math.max(2.4, SW * 1.3)}" fill="${t[FAMILIES.mint[2]]}" stroke="${ink}" stroke-width="${SW}"/>`;
+	const line = (d) => `<path d="${d}" stroke="${ink}" stroke-width="${SW}" stroke-linecap="round" fill="none"/>`;
+	if (p.shape === 'drive') {
+		body += shadow(DRIVE, pop) + pathEl(DRIVE, b1, ink);
+		body += line('M6 37h52') + line('M14 42.5h16') + led(49, 42.5);
+	} else if (p.shape === 'usb') {
+		body += shadow(USB_BODY, pop) + shadow(USB_PLUG, pop);
+		body += pathEl(USB_PLUG, t.sheet, ink) + line('M50 33.5v2M53.5 33.5v2');
+		body += pathEl(USB_BODY, b1, ink) + line('M14 36h18') + led(38, 36);
+	} else if (p.shape === 'server') {
+		for (const r of [RACK_A, RACK_B]) body += shadow(r, pop);
+		body += pathEl(RACK_A, b1, ink) + line('M14 20h20') + led(48, 20);
+		body += pathEl(RACK_B, b2, ink) + line('M14 44h20') + led(48, 44);
+	} else if (p.shape === 'tile') {
+		body += shadow(TILE, pop) + pathEl(TILE, b1, ink);
+		if (p.glyph) body += glyph(p.glyph, 32, 32, 32, glyphColor);
+	} else if (p.shape === 'trash') {
 		const lid = 'M11 15.5q0-2 2-2h38q2 0 2 2v1.5q0 2-2 2H13q-2 0-2-2Z';
 		body += shadow(BIN, pop) + shadow(lid, pop);
 		if (p.full) {
@@ -110,11 +148,13 @@ export function folderSVG(place, t, opts = {}) {
 		// git-branch node on the back edge, like the logo's nodes
 		body += `<path d="M16 17V12.5" stroke="${ink}" stroke-width="${SW}" stroke-linecap="round"/>`;
 		body += `<circle cx="16" cy="11" r="4.2" fill="${t['brand-node']}" stroke="${ink}" stroke-width="${SW}"/>`;
-		if (p.glyph) body += glyph(p.glyph, 32, 38, 18, glyphColor);
+		if (p.glyph && opts.glyph !== false) body += glyph(p.glyph, 32, 38.5, 18 * (opts.glyphK ?? 1), glyphColor);
 	} else {
+		const front = p.open ? FRONT_OPEN : FRONT;
 		body += shadow(TAB_BACK, pop) + shade(TAB_BACK, b2, pop, overlay) + pathEl(TAB_BACK, 'none', ink);
-		body += pathEl(FRONT, b1, ink);
-		if (p.glyph) body += glyph(p.glyph, 32, 38, 18, glyphColor);
+		if (p.open) body += pathEl('M10 26V20h40v6', t.sheet, ink); // paper peeking out
+		body += pathEl(front, b1, ink);
+		if (p.glyph && opts.glyph !== false) body += glyph(p.glyph, 32, 38.5, 18 * (opts.glyphK ?? 1), glyphColor);
 	}
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${body}</svg>`;
 }

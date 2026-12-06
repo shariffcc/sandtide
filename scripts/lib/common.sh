@@ -94,6 +94,14 @@ set_gsetting() {
 	run gsettings set "$schema" "$key" "$value"
 }
 
+# A color token as "rgb(r, g, b)": token_rgb <scss file> <name>  (for settings that want rgb)
+token_rgb() {
+	local hex
+	hex="$(sed -nE "s/^\\\$$2: (#[0-9a-fA-F]{6});.*/\\1/p" "$1" | head -n 1)"
+	[ -n "$hex" ] || die "token $2 not found in $1"
+	printf 'rgb(%d, %d, %d)' "0x${hex:1:2}" "0x${hex:3:2}" "0x${hex:5:2}"
+}
+
 # Current GNOME mode: light or dark.
 color_mode() {
 	case "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" in

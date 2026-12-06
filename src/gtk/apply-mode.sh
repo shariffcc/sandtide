@@ -1,7 +1,7 @@
 #!/bin/sh
 # Apply the @NAME@ light or dark variant for GNOME's current Light/Dark setting:
-#   GTK3 theme, GTK4/libadwaita gtk.css, Shell theme, GNOME Terminal profile, htop,
-#   gedit color scheme.
+#   GTK3 theme, GTK4/libadwaita gtk.css, icons, Shell theme, dock colors, GNOME Terminal
+#   profile, htop, gedit color scheme.
 # Text Editor pairs light/dark schemes on its own. Open libadwaita apps need a restart.
 # Installed by install.sh; the auto-switcher runs it when the setting changes.
 # Each part is touched only while it is still set to @NAME@, so your own choices win.
@@ -27,11 +27,30 @@ if [ -f "$src" ] && head -n 1 "$css" 2>/dev/null | grep -q '^/\* @NAME@ gtk4 '; 
 	cp "$src" "$css.tmp" && mv "$css.tmp" "$css"
 fi
 
+# Icon theme
+case "$(gsettings get org.gnome.desktop.interface icon-theme)" in
+	"'@NAME@-"*) [ -d "$data/icons/@NAME@-$Mode" ] &&
+		gsettings set org.gnome.desktop.interface icon-theme "@NAME@-$Mode" ;;
+esac
+
 # GNOME Shell theme (User Themes extension)
 if gsettings list-schemas 2>/dev/null | grep -qx org.gnome.shell.extensions.user-theme; then
 	case "$(gsettings get org.gnome.shell.extensions.user-theme name)" in
 		"'@NAME@-"*) [ -d "$HOME/.themes/@NAME@-$Mode/gnome-shell" ] &&
 			gsettings set org.gnome.shell.extensions.user-theme name "@NAME@-$Mode" ;;
+	esac
+fi
+
+# aztaskbar indicators (drawn in code, so not covered by the Shell CSS)
+az="$data/gnome-shell/extensions/aztaskbar@aztaskbar.gitlab.com/schemas"
+if [ -f "$az/gschemas.compiled" ]; then
+	azs="org.gnome.shell.extensions.aztaskbar"
+	case "$(gsettings --schemadir "$az" get "$azs" indicator-color-focused 2>/dev/null)" in
+		"'@DOCK_FOCUS_LIGHT@'"|"'@DOCK_FOCUS_DARK@'")
+			if [ "$mode" = dark ]; then f="@DOCK_FOCUS_DARK@" r="@DOCK_RUN_DARK@"
+			else f="@DOCK_FOCUS_LIGHT@" r="@DOCK_RUN_LIGHT@"; fi
+			gsettings --schemadir "$az" set "$azs" indicator-color-focused "$f"
+			gsettings --schemadir "$az" set "$azs" indicator-color-running "$r" ;;
 	esac
 fi
 

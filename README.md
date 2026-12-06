@@ -9,7 +9,7 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 - pastel tile colors
 - JetBrains Mono
 
-> **Status: work in progress.** The terminal and GTK parts can be installed today. The table below shows what's done.
+> **Status: work in progress.** The terminal, GTK, Shell, folder icons and the light/dark switcher can be installed today. The table below shows what's done.
 
 ## What it covers
 
@@ -19,9 +19,10 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 | Terminal: Ghostty, GNOME Terminal, starship prompt, LS_COLORS, vim, neofetch, bat/fzf/btop/delta/eza | ✅ done |
 | htop colors (the switcher flips its scheme: its default puts black text on cyan, which fails in light mode) | ✅ done |
 | GTK3 and GTK4/libadwaita apps, Text Editor and gedit color schemes | ✅ done |
-| GNOME Shell (top bar, quick settings, notifications, overview) and dock | planned |
+| GNOME Shell (top bar, quick settings, notifications, overview) and the aztaskbar dock (needs the User Themes extension) | ✅ done |
 | Automatic light/dark switching for GTK3, GTK4, Shell, terminal, editors and htop | ✅ done (icons and cursor follow in their phase) |
-| Icons (folders, places, mimetypes), cursor | planned |
+| Icons: folders and places | ✅ done |
+| Icons: apps, mimetypes; cursor | planned |
 | VS Code, Chrome/Brave, Firefox, Qt/Kvantum, Telegram | planned |
 | Wallpapers, login screen, boot splash | planned, opt-in |
 
@@ -36,7 +37,7 @@ Pick one of 8 accents when you install. Each one is built from the site's tile c
 ```sh
 ./scripts/install.sh                       # interactive: asks for the accent
 ./scripts/install.sh --accent violet       # or set it directly; run again to change it
-./scripts/install.sh --only gtk            # install one component (terminal, gtk, switcher)
+./scripts/install.sh --only gtk            # install one component (terminal, gtk, shell, icons, switcher)
 ./scripts/install.sh --skip neofetch,vim   # leave parts out
 ./scripts/install.sh --dry-run             # show what would change
 ./scripts/uninstall.sh                     # restore everything exactly as it was

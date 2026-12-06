@@ -3,18 +3,22 @@
 #
 #   ./scripts/install.sh                     interactive (asks for the accent)
 #   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
-#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, switcher)
+#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, switcher)
 #   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
-#                                            neofetch extras | editor)
+#                                            neofetch extras | editor | dock)
 #   ./scripts/install.sh --dry-run           show what would change
 #
-# Components (default: all available): terminal gtk switcher
+# Components (default: all available): terminal gtk shell icons switcher
 # Undo everything with ./scripts/uninstall.sh
 
 # shellcheck source=lib/common.sh
 . "$(dirname "$0")/lib/common.sh"
+# shellcheck source=lib/shell.sh
+. "$(dirname "$0")/lib/shell.sh"
+# shellcheck source=lib/icons.sh
+. "$(dirname "$0")/lib/icons.sh"
 
-COMPONENTS_ALL="terminal gtk switcher"
+COMPONENTS_ALL="terminal gtk shell icons switcher"
 ONLY=""
 SKIP=""
 ACCENT_ARG=""
@@ -194,8 +198,29 @@ install_gtk() {
 	# shellcheck source=/dev/null
 	. "$REPO/terminal/gnome-terminal/uuids"
 	render "$REPO/src/gtk/apply-mode.sh" "$CONFIG/$NAME_LC/apply-mode.sh"
-	[ "$DRY_RUN" = 1 ] || sed -i -e "s|@GT_LIGHT@|$light|" -e "s|@GT_DARK@|$dark|" "$CONFIG/$NAME_LC/apply-mode.sh"
+	[ "$DRY_RUN" = 1 ] || sed -i -e "s|@GT_LIGHT@|$light|" -e "s|@GT_DARK@|$dark|" \
+		-e "s|@DOCK_FOCUS_LIGHT@|$(token_rgb "$REPO/src/accents/_$ACCENT-light.scss" focus)|" \
+		-e "s|@DOCK_FOCUS_DARK@|$(token_rgb "$REPO/src/accents/_$ACCENT-dark.scss" focus)|" \
+		-e "s|@DOCK_RUN_LIGHT@|$(token_rgb "$REPO/src/_tokens-light.scss" muted)|" \
+		-e "s|@DOCK_RUN_DARK@|$(token_rgb "$REPO/src/_tokens-dark.scss" muted)|" \
+		"$CONFIG/$NAME_LC/apply-mode.sh"
 	run chmod +x "$CONFIG/$NAME_LC/apply-mode.sh"
+}
+
+# ---------- shell + dock ----------
+AZ_UUID="aztaskbar@aztaskbar.gitlab.com"
+install_dock() {
+	local dir="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$AZ_UUID/schemas"
+	[ -f "$dir/gschemas.compiled" ] || { info "aztaskbar not found — dock colors skipped"; return 0; }
+	step "Dock (aztaskbar) indicator colors"
+	local mode s="org.gnome.shell.extensions.aztaskbar" tokens accent
+	mode="$(color_mode)"
+	tokens="$REPO/src/_tokens-$mode.scss"; accent="$REPO/src/accents/_$ACCENT-$mode.scss"
+	# Its indicators are drawn in code, not CSS, so they are set here and flipped by apply-mode.sh.
+	_set_gsetting_dir "$dir" "$s" indicator-color-use-system-accent-color false
+	_set_gsetting_dir "$dir" "$s" indicator-color-focused "$(token_rgb "$accent" focus)"
+	_set_gsetting_dir "$dir" "$s" indicator-color-running "$(token_rgb "$tokens" muted)"
+	_set_gsetting_dir "$dir" "$s" panel-transparent-in-overview true
 }
 
 # ---------- switcher ----------
@@ -265,6 +290,12 @@ if want gtk; then
 	skip editor || install_editor_schemes
 fi
 
+if want shell; then
+	install_shell
+	skip dock || install_dock
+fi
+
+want icons && install_icons
 want switcher && install_switcher
 
 step "Done."

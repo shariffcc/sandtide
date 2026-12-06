@@ -1,0 +1,21 @@
+gnome-shell-sass from GNOME Shell 46.0
+Upstream: https://gitlab.gnome.org/GNOME/gnome-shell (data/theme/gnome-shell-sass/)
+Tag:      46.0
+Commit:   0463511457612ca87f7426b3b01356d1d85bee9b
+License:  GPL-2.0-or-later (see COPYING in this folder)
+
+The files in this folder are an unmodified copy of upstream. Ubuntu's default shell
+theme (Yaru) is not used.
+
+Changes made when building (see ../defaults.patch, ../main.scss, ../_roles-shell.scss,
+../_sandtide.scss, ../_aztaskbar.scss and ../assets/):
+- defaults.patch adds `!default` to the top-level color variables in _colors.scss and
+  _default-colors.scss and to $base_border_radius / $modal_radius in _common.scss, so
+  Sandtide's values (set before the import) replace upstream's and the derived colors
+  follow. It is applied to a temporary copy at build time.
+- _sandtide.scss is appended after the upstream partials: outline + offset shadow on
+  popovers, quick settings, notifications, OSDs, switchers, dialogs, folders and the
+  dash; text selection; tooltips and recording indicators in Sandtide colors; switch
+  and checkbox images replaced by Sandtide SVGs (../assets/, colors filled in from the
+  tokens at build time).
+- _aztaskbar.scss styles the App Icons Taskbar extension.

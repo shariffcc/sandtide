@@ -48,6 +48,13 @@ tac "$MANIFEST" | while read -r kind path extra; do
 		systemd)
 			run systemctl --user disable --now "$path" >/dev/null 2>&1 || true
 			info "stopped and disabled $path" ;;
+		gsettingdir)
+			# line: gsettingdir <schemadir> <schema> <key> <old value>
+			schema="${extra%% *}"; rest="${extra#* }"; key="${rest%% *}"; old="${rest#* }"
+			if gsettings --schemadir "$path" writable "$schema" "$key" >/dev/null 2>&1; then
+				run gsettings --schemadir "$path" set "$schema" "$key" "$old"
+				info "restored $schema $key = $old"
+			fi ;;
 		gsetting)
 			# line: gsetting <schema> <key> <old value, may contain spaces>
 			key="${extra%% *}"; old="${extra#* }"
