@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Install the theme for the current user. Nothing here needs sudo.
 #
-#   ./scripts/install.sh                     interactive (asks for the accent)
+#   ./scripts/install.sh                     interactive menu: accent, what to change, wallpaper
+#   ./scripts/install.sh -y                  no menu: install the defaults (accent: current or cyan)
 #   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
-#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, switcher)
+#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, clock, switcher)
 #   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
 #                                            neofetch extras | editor | dock |
 #                                            vscode firefox chrome qt telegram flatpak)
 #   ./scripts/install.sh --with vscode       also install opt-in parts (vscode: replaces your VS Code theme)
 #   ./scripts/install.sh --dry-run           show what would change
 #
-# Components (default: all available): terminal gtk shell icons cursor apps wallpaper fonts switcher
+# Components (default: all available): terminal gtk shell icons cursor apps wallpaper fonts clock switcher
 # Undo everything with ./scripts/uninstall.sh
 
 # shellcheck source=lib/common.sh
@@ -21,16 +22,22 @@
 . "$(dirname "$0")/lib/icons.sh"
 # shellcheck source=lib/desktop.sh
 . "$(dirname "$0")/lib/desktop.sh"
+# shellcheck source=lib/clock.sh
+. "$(dirname "$0")/lib/clock.sh"
+# shellcheck source=lib/menu.sh
+. "$(dirname "$0")/lib/menu.sh"
 # App themes (Phase 6): one lib per app, each defines install_<app>
 for _lib in "$(dirname "$0")"/lib/apps-*.sh; do
 	# shellcheck source=/dev/null
 	[ -f "$_lib" ] && . "$_lib"
 done
 
-COMPONENTS_ALL="terminal gtk shell icons cursor apps wallpaper fonts switcher"
+COMPONENTS_ALL="terminal gtk shell icons cursor apps wallpaper fonts clock switcher"
 ONLY=""
 SKIP=""
 WITH=""
+YES=0
+MENU=0
 ACCENT_ARG=""
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -43,7 +50,9 @@ while [ $# -gt 0 ]; do
 		--with) WITH="${2:-}"; shift ;;
 		--with=*) WITH="${1#*=}" ;;
 		--dry-run|-n) DRY_RUN=1 ;;
-		-h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		--yes|-y) YES=1 ;;
+		--menu) MENU=1 ;;
+		-h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) die "unknown option: $1" ;;
 	esac
 	shift
@@ -55,7 +64,25 @@ skip() { [[ ",$SKIP," == *",$1,"* ]] && info "$1 — skipped (--skip)"; }
 ACCENT_FILE="$CONFIG/$NAME_LC/accent.sh"
 current_accent="cyan"
 [ -r "$ACCENT_FILE" ] && current_accent="$(sed -n 's/^SD_ACCENT=//p' "$ACCENT_FILE")"
-if [ -z "$ACCENT_ARG" ] && [ -t 0 ]; then
+# Saved choices from the last menu / -y run (see README "Changing settings later")
+SETTINGS_FILE="$CONFIG/$NAME_LC/config"
+SD_COMPONENTS="" SD_SKIP="" SD_WITH="" SD_WALLPAPER="" SD_UI_FONT_SIZE="" SD_MONO_FONT_SIZE=""
+# shellcheck source=/dev/null
+[ -r "$SETTINGS_FILE" ] && . "$SETTINGS_FILE"
+[ -n "${SD_ACCENT:-}" ] && current_accent="$SD_ACCENT"
+SAVE_SETTINGS=0
+# No options on a terminal (or --menu): let the user pick everything in a menu
+if [ "$MENU" = 1 ] || { [ "$YES" = 0 ] && [ -z "$ONLY$SKIP$WITH$ACCENT_ARG" ] && [ -t 0 ] && [ -t 1 ]; }; then
+	run_menu
+	SAVE_SETTINGS=1
+elif [ -z "$ONLY$SKIP$WITH" ]; then
+	# -y / not a terminal: repeat the saved choices (or the defaults on a first install)
+	ONLY="$SD_COMPONENTS" SKIP="$SD_SKIP" WITH="$SD_WITH"
+	SAVE_SETTINGS=1
+fi
+WALLPAPER="${WALLPAPER:-${SD_WALLPAPER:-tide}}"
+export WALLPAPER
+if [ -z "$ACCENT_ARG" ] && [ -t 0 ] && [ "$YES" = 0 ]; then
 	say "${c_b}$NAME${c_0} — accent color: $(accent_list)"
 	read -r -p "Accent [$current_accent]: " ACCENT_ARG
 fi
@@ -287,6 +314,27 @@ install_editor_schemes() {
 
 render_accent_file
 
+# Remember the choices so a later ./install.sh (menu or -y) starts from them
+save_settings() {
+	[ "$SAVE_SETTINGS" = 1 ] || return 0
+	track "$SETTINGS_FILE"
+	[ "$DRY_RUN" = 1 ] && return 0
+	mkdir -p "$(dirname "$SETTINGS_FILE")"
+	cat > "$SETTINGS_FILE" <<CONF
+# $NAME settings, written by install.sh.
+# Change them in the menu (./install.sh), or edit this file and run ./install.sh -y
+SD_ACCENT=$ACCENT              # $(accent_list)
+SD_COMPONENTS=${ONLY:-$(tr ' ' ',' <<<"$COMPONENTS_ALL")}
+SD_SKIP=$SKIP                  # parts left alone (see ./install.sh --help)
+SD_WITH=$WITH                  # opt-in parts (vscode)
+SD_WALLPAPER=$WALLPAPER        # $MENU_WALLPAPERS
+SD_UI_FONT_SIZE=${SD_UI_FONT_SIZE:-10}
+SD_MONO_FONT_SIZE=${SD_MONO_FONT_SIZE:-11}
+CONF
+	info "saved your choices to $SETTINGS_FILE"
+}
+save_settings
+
 if want terminal; then
 	skip font || { step "Font: $MONO + Nerd Font symbols"; ensure_font; ensure_symbols_font; }
 	skip ghostty || install_ghostty
@@ -322,6 +370,7 @@ if want apps; then
 fi
 want wallpaper && install_wallpaper
 want fonts && install_fonts
+want clock && install_clock
 want switcher && install_switcher
 
 step "Done."

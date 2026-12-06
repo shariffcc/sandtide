@@ -51,6 +51,13 @@ class Pen:
 		self.ink = t['ink'] if dark else t['edge']
 		self.pop = t['pop']
 
+	def on(self, fill):
+		"""Ink for lines drawn on <fill>: dark on light fills (dark mode's pale sand), else the ink."""
+		n = int(fill[1:7], 16)
+		lum = sum(w * ((v / 255) / 12.92 if v / 255 <= 0.03928 else (((v / 255) + 0.055) / 1.055) ** 2.4)
+			for w, v in zip((0.2126, 0.7152, 0.0722), ((n >> 16) & 255, (n >> 8) & 255, n & 255)))
+		return self.t['edge'] if lum > 0.35 else self.ink
+
 	def solid(self, d, fill=None, tr=''):
 		"""Silhouette: shadow + fill + ink outline."""
 		g = f' transform="{tr}"' if tr else ''
@@ -191,7 +198,7 @@ def cursors(p):
 			f'<g transform="translate({SX} {SY})">' + p.line('M3.8 12a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0-16.4 0ZM6.3 6.3L17.7 17.7', 2.6 + 2 * OW, p.pop) + '</g>'
 			+ p.line('M3.8 12a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0-16.4 0ZM6.3 6.3L17.7 17.7', 2.6 + 2 * OW)
 			+ p.line('M3.8 12a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0-16.4 0ZM6.3 6.3L17.7 17.7', 2.6, t['rose']), (12, 12)),
-		'help': (badge(p, t['sun'], p.line(QUESTION, 1.3) + p.dot(18.1, 19.9, 0.75)), (4.5, 2.7)),
+		'help': (badge(p, t['sun'], p.line(QUESTION, 1.3, p.on(t['sun'])) + p.dot(18.1, 19.9, 0.75, p.on(t['sun']))), (4.5, 2.7)),
 		'copy': (badge(p, t['m2'], p.line(PLUS_SMALL, 1.4)), (4.5, 2.7)),
 		'alias': (badge(p, t['peri'], p.line(LINK, 1.3)), (4.5, 2.7)),
 		'no-drop': (badge(p, t['rose'], p.line('M15.6 15.2L20.4 20M20.4 15.2L15.6 20', 1.4)), (4.5, 2.7)),
@@ -200,7 +207,7 @@ def cursors(p):
 		'zoom-in': (magnifier(p, '+'), (10, 10)),
 		'zoom-out': (magnifier(p, '-'), (10, 10)),
 		'pencil': (p.solid('M5 19L6 14.6L15.6 5Q16.4 4.2 17.2 5L19 6.8Q19.8 7.6 19 8.4L9.4 18Z', t['sun'])
-			+ p.line('M6 14.6L9.4 18M14 6.6L17.4 10', 1.1), (5, 19)),
+			+ p.line('M6 14.6L9.4 18M14 6.6L17.4 10', 1.1, p.on(t['sun'])), (5, 19)),
 	}
 	c['col-resize'] = (f'<g transform="rotate(90 12 12)">{c["row-resize"][0]}</g>', (12, 12))
 	for n, rot in (('n', 0), ('e', 90), ('s', 180), ('w', 270)):

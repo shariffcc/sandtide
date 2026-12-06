@@ -97,7 +97,7 @@ function palette(mode) {
 		dialogsVerifiedIconBgActive: ink, dialogsVerifiedIconFgActive: sel, dialogsSendingIconFgActive: onSel(ink2),
 		dialogsSentIconFgActive: ink, dialogsUnreadBgActive: ink, dialogsUnreadBgMutedActive: onSel(ink2), dialogsUnreadFgActive: sel,
 		dialogsOnlineBadgeFgActive: ink, dialogsRippleBg: sel, dialogsRippleBgActive: ripple,
-		searchedBarBg: card, searchedBarFg: muted, searchedTextMatchBg: t.sun, searchedTextMatchFg: ink,
+		searchedBarBg: card, searchedBarFg: muted, searchedTextMatchBg: t.sun, searchedTextMatchFg: t.edge,
 		topBarBg: sheet,
 		// side bar (chat folders)
 		sideBarBg: card, sideBarBgActive: sel, sideBarBgRipple: ripple, sideBarTextFg: muted, sideBarTextFgActive: ink,
@@ -178,7 +178,7 @@ function palette(mode) {
 		'historyPeerUserpicFg / peer1': [paper, peers[0]],
 		'historyPeerUserpicFg / peer6': [paper, peers[5]],
 		'titleButtonCloseFgOver / BgOver': [ink, t['pill-close']],
-		'searchedTextMatchFg / Bg': [ink, t.sun]
+		'searchedTextMatchFg / Bg': [t.edge, t.sun]
 	};
 	return { p, checks: Object.fromEntries(Object.entries(checks).map(([k, [f, b]]) => [k, contrast(f, b)])) };
 }

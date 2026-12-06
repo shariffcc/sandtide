@@ -41,6 +41,7 @@ function scheme(accent, mode) {
 		cursor: a.focus,
 		accent: a.cdeep,
 		mark: t.sun,
+		onmark: t.edge, // text on the search highlight (dark mode's sun is a pale sand)
 		red: ansi[1],
 		green: ansi[2],
 		yellow: ansi[3],
@@ -52,7 +53,7 @@ function scheme(accent, mode) {
 	const textRoles = ['fg', 'fg2', 'muted', 'accent', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan'];
 	const checks = Object.fromEntries(textRoles.map((r) => [r, +contrast(colors[r], colors.bg).toFixed(2)]));
 	checks['fg/sel'] = +contrast(colors.fg, colors.sel).toFixed(2);
-	checks['fg/mark'] = +contrast(colors.fg, colors.mark).toFixed(2);
+	checks['onmark/mark'] = +contrast(colors.onmark, colors.mark).toFixed(2);
 	checks['cursor'] = +contrast(colors.cursor, colors.bg).toFixed(2);
 
 	const styles = [
@@ -66,7 +67,7 @@ function scheme(accent, mode) {
 		['selection-unfocused', { background: 'sel', foreground: 'fg' }],
 		['bracket-match', { background: 'sel', foreground: 'fg', bold: 'true' }],
 		['bracket-mismatch', { foreground: 'red', underline: 'error', 'underline-color': 'red' }],
-		['search-match', { background: 'mark', foreground: 'fg' }],
+		['search-match', { background: 'mark', foreground: 'onmark' }],
 		['draw-spaces', { foreground: 'rule' }],
 		['right-margin', { foreground: 'rule', background: 'rule' }],
 		['map-overlay', { background: 'rule' }],
@@ -95,7 +96,7 @@ function scheme(accent, mode) {
 		['def:link-text', { foreground: 'accent' }],
 		['def:link-destination', { foreground: 'muted', italic: 'true', underline: 'low' }],
 		['def:net-address', { foreground: 'accent', underline: 'low' }],
-		['def:note', { background: 'mark', foreground: 'fg', bold: 'true' }],
+		['def:note', { background: 'mark', foreground: 'onmark', bold: 'true' }],
 		['def:underlined', { underline: 'single' }],
 		['def:deletion', { strikethrough: 'true' }],
 		['def:error', { underline: 'error', 'underline-color': 'red' }],

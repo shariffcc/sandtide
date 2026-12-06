@@ -85,6 +85,17 @@ tac "$MANIFEST" | while read -r kind path extra; do
 					warn "could not restore $key in $path (was: $old)"
 				fi
 			fi ;;
+		extension)
+			# line: extension <uuid>   (uuid added to org.gnome.shell enabled-extensions)
+			# Removes only that uuid, so extensions enabled later stay; the running shell
+			# disables it live when the list changes.
+			cur="$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)" || cur=""
+			case "$cur" in *"'$path'"*)
+				new="${cur//"'$path', "/}"; new="${new//", '$path'"/}"; new="${new//"'$path'"/}"
+				[ "$new" = "[]" ] && new="@as []"
+				run gsettings set org.gnome.shell enabled-extensions "$new"
+				info "disabled extension $path" ;;
+			esac ;;
 		gsetting)
 			# line: gsetting <schema> <key> <old value, may contain spaces>
 			key="${extra%% *}"; old="${extra#* }"

@@ -38,8 +38,9 @@ install_wallpaper() {
 install_fonts() {
 	step "Fonts: $MONO everywhere"
 	ensure_font
-	set_gsetting org.gnome.desktop.interface font-name "$MONO 10"
-	set_gsetting org.gnome.desktop.interface document-font-name "$MONO 10"
-	set_gsetting org.gnome.desktop.interface monospace-font-name "$MONO 11"
-	set_gsetting org.gnome.desktop.wm.preferences titlebar-font "$MONO Bold 10"
+	local ui="${SD_UI_FONT_SIZE:-10}" mono="${SD_MONO_FONT_SIZE:-11}"
+	set_gsetting org.gnome.desktop.interface font-name "$MONO $ui"
+	set_gsetting org.gnome.desktop.interface document-font-name "$MONO $ui"
+	set_gsetting org.gnome.desktop.interface monospace-font-name "$MONO $mono"
+	set_gsetting org.gnome.desktop.wm.preferences titlebar-font "$MONO Bold $ui"
 }

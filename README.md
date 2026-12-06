@@ -24,25 +24,56 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 | Icons: folders, places, ~500 app names, ~110 file types (rest inherit Yaru/Adwaita) | ✅ done |
 | Cursor (light + dark, follows the mode) | ✅ done |
 | Apps: VS Code, Firefox, Chrome, KDE/Qt (color schemes + Kvantum), Telegram, Flatpak GTK sharing | ✅ done (see [App themes](#app-themes)) |
-| Wallpapers (Tide and Tiles, light + dark pairs that switch with the mode) and JetBrains Mono fonts | ✅ done |
+| Wallpapers (Tide, Stack, Galaxy, Terminal, Minimal; light + dark pairs that switch with the mode) and JetBrains Mono fonts | ✅ done |
+| Desktop clock on the wallpaper (small Shell extension: live time + date, follows light/dark) | ✅ done |
 | Login screen, boot splash | planned, opt-in |
 
 **Target:** Ubuntu 24.04 LTS, GNOME 46, Wayland. Other GNOME 46+ distros will probably work too, but they are untested.
 
-## Accent colors
-
-Pick one of 8 accents when you install. Each one is built from the site's tile colors and checked for contrast in both modes:
-
-`cyan` (default) · `violet` · `orange` · `mint` · `slate` · `sun` · `rose` · `peri`
+## Install
 
 ```sh
-./scripts/install.sh                       # interactive: asks for the accent
-./scripts/install.sh --accent violet       # or set it directly; run again to change it
-./scripts/install.sh --only gtk            # install one component (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, switcher)
-./scripts/install.sh --skip neofetch,vim   # leave parts out
-./scripts/install.sh --dry-run             # show what would change
-./scripts/uninstall.sh                     # restore everything exactly as it was
+git clone https://github.com/<you>/sandtide && cd sandtide
+./install.sh
 ```
+
+`./install.sh` opens a menu in the terminal:
+1. **Accent color**: `cyan` (default) · `violet` · `orange` · `mint` · `slate` · `sun` · `rose` · `peri`. Each one is built from the site's tile colors and checked for contrast in both modes.
+2. **What to change**: a checklist of every part (terminal colors, GTK, Shell, icons, cursor, each app, wallpaper, fonts, clock, light/dark switching). Untick anything you want left as it is. VS Code is off by default because it replaces your VS Code theme.
+3. **Wallpaper**: `tide` · `stack` (dev-tool stickers) · `galaxy` · `terminal` · `minimal`. Each has a light and a dark version that switch with the mode. All of them show up in Settings → Appearance.
+
+Your choices are saved, and `./uninstall.sh` restores everything exactly as it was.
+
+Without the menu:
+```sh
+./install.sh -y                          # repeat your saved choices (or the defaults on a first install)
+./install.sh --accent violet             # set the accent directly
+./install.sh --only gtk,icons            # only these components: terminal gtk shell icons cursor apps wallpaper fonts clock switcher
+./install.sh --skip neofetch,vim         # leave parts out
+./install.sh --with vscode               # add opt-in parts
+./install.sh --dry-run                   # show what would change
+./uninstall.sh                           # undo everything
+```
+
+## Changing settings later
+
+Run `./install.sh` again. The menu opens with your last choices ticked, so change what you like and confirm. Or edit the saved settings and apply them without the menu:
+
+```sh
+nano ~/.config/sandtide/config    # SD_ACCENT, SD_COMPONENTS, SD_SKIP, SD_WITH, SD_WALLPAPER, font sizes
+./install.sh -y
+```
+
+| To change | Do this |
+|---|---|
+| Accent color | `./install.sh -y --accent mint` |
+| Wallpaper | Settings → Appearance → Background (pick any Sandtide pair), or set `SD_WALLPAPER` and run `./install.sh -y --only wallpaper` |
+| Interface / monospace font size | set `SD_UI_FONT_SIZE` / `SD_MONO_FONT_SIZE` and run `./install.sh -y --only fonts` |
+| Light or dark | Settings → Appearance → Style. Everything Sandtide installed follows it |
+| Stop one part | untick it in the menu and confirm. To undo a part already installed, run `./uninstall.sh`, then `./install.sh` without it |
+| Desktop clock (card, position, size, date) | `gnome-extensions prefs desktop-clock@sandtide` |
+| Apply light/dark by hand | `~/.config/sandtide/apply-mode.sh` |
+| Turn automatic switching off | `systemctl --user disable --now sandtide-mode.service` |
 
 No sudo needed. The GTK part needs `sassc` (`sudo apt install sassc`); without it the installer skips that part. The installer:
 - backs up every file before its first change, to `~/.local/state/sandtide/backup/`
@@ -121,6 +152,7 @@ The `apps` component (skip any part with `--skip vscode,firefox,chrome,qt,telegr
 - Telegram can't be themed from outside the app: apply each theme once. Kdenlive keeps its own color theme choice, and Kvantum doesn't switch with the mode.
 - VS Code: only the default profile in `~/.config/Code` is changed. With Settings Sync on, the three keys reach your other machines.
 - GTK2 apps (for example GIMP 2.10) can't use the theme.
+- The desktop clock shows on the primary monitor only, isn't on the lock screen, and appears after you log out and back in.
 - Open GTK4/libadwaita apps keep their colors until they are restarted (GTK 4.14 reads `gtk.css` only at startup).
 
 ## Credits and license

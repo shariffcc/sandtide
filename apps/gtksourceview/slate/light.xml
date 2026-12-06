@@ -17,6 +17,7 @@
   <color name="cursor"     value="#7a899d"/>
   <color name="accent"     value="#55616f"/>
   <color name="mark"       value="#f8e3a3"/>
+  <color name="onmark"     value="#1d1b18"/>
   <color name="red"        value="#924843"/>
   <color name="green"      value="#006d27"/>
   <color name="yellow"     value="#725b00"/>
@@ -33,7 +34,7 @@
   <style name="selection-unfocused"        background="sel" foreground="fg"/>
   <style name="bracket-match"              background="sel" foreground="fg" bold="true"/>
   <style name="bracket-mismatch"           foreground="red" underline="error" underline-color="red"/>
-  <style name="search-match"               background="mark" foreground="fg"/>
+  <style name="search-match"               background="mark" foreground="onmark"/>
   <style name="draw-spaces"                foreground="rule"/>
   <style name="right-margin"               foreground="rule" background="rule"/>
   <style name="map-overlay"                background="rule"/>
@@ -62,7 +63,7 @@
   <style name="def:link-text"              foreground="accent"/>
   <style name="def:link-destination"       foreground="muted" italic="true" underline="low"/>
   <style name="def:net-address"            foreground="accent" underline="low"/>
-  <style name="def:note"                   background="mark" foreground="fg" bold="true"/>
+  <style name="def:note"                   background="mark" foreground="onmark" bold="true"/>
   <style name="def:underlined"             underline="single"/>
   <style name="def:deletion"               strikethrough="true"/>
   <style name="def:error"                  underline="error" underline-color="red"/>

@@ -13,6 +13,7 @@
 #   jsblock <path>          marked "// >>> name >>>" block in a JS file (Firefox user.js)
 #   jsonkey <file> <key> <old>   top-level key in a JSONC file (VS Code settings.json)
 #   vscode-ext <id>         VS Code extension installed: uninstall it
+#   extension <uuid>        GNOME Shell extension added to enabled-extensions: remove it
 # A path is backed up only the FIRST time, so reinstalling never overwrites your original.
 
 set -euo pipefail

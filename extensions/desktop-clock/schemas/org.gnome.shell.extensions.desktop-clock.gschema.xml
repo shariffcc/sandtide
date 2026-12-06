@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.desktop-clock.Position">
+    <value nick="center" value="0"/>
+    <value nick="top-left" value="1"/>
+    <value nick="top-right" value="2"/>
+    <value nick="bottom-left" value="3"/>
+    <value nick="bottom-right" value="4"/>
+  </enum>
+  <schema id="org.gnome.shell.extensions.desktop-clock" path="/org/gnome/shell/extensions/desktop-clock/">
+    <key name="show-card" type="b">
+      <default>true</default>
+      <summary>Draw the clock on a card</summary>
+      <description>A sheet-colored card with a thin outline and the hard pop shadow. Off: the text sits straight on the wallpaper.</description>
+    </key>
+    <key name="show-date" type="b">
+      <default>true</default>
+      <summary>Show the date line</summary>
+    </key>
+    <key name="position" enum="org.gnome.shell.extensions.desktop-clock.Position">
+      <default>'center'</default>
+      <summary>Where the clock sits on the primary monitor</summary>
+    </key>
+    <key name="scale" type="d">
+      <range min="0.5" max="3.0"/>
+      <default>1.0</default>
+      <summary>Size scale</summary>
+      <description>1.0 draws the time 96 pixels tall (before display scaling).</description>
+    </key>
+  </schema>
+</schemalist>
