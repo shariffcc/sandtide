@@ -13,9 +13,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+document.documentElement.dataset.theme = localStorage.getItem('sandtide-theme')
+  || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
 <style>
 :root { --paper: #f4ebe0; --sheet: #f9f2e8; --line: #ddd3c5; --grid: rgba(70, 65, 59, 0.08); --ink: #1d1b18; --muted: #6b655d; --accent: #5cc8d9; --accent-deep: #0b6a84; --focus: #0095aa; --onaccent: #f4ebe0; --edge: #1d1b18; --pop: #1d1b18; --radius: 14px; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root { --paper: #1b1915; --sheet: #23201b; --line: #3a362e; --grid: rgba(241, 233, 220, 0.05); --ink: #f1e9dc; --muted: #aaa193; --accent: #5cc8d9; --accent-deep: #7fdcea; --focus: #47b9c9; --onaccent: #0c0b09; --edge: #aaa193; --pop: #3a362e; color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #1b1915; --sheet: #23201b; --line: #3a362e; --grid: rgba(241, 233, 220, 0.05); --ink: #f1e9dc; --muted: #aaa193; --accent: #5cc8d9; --accent-deep: #7fdcea; --focus: #47b9c9; --onaccent: #0c0b09; --edge: #aaa193; --pop: #3a362e; color-scheme: dark; }
 * { box-sizing: border-box; }
 body {
   margin: 0; font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; color: var(--ink); line-height: 1.6;
@@ -31,6 +35,13 @@ a { color: inherit; }
 }
 header { display: flex; align-items: center; gap: 24px; padding-top: 64px; flex-wrap: wrap; }
 header img { width: 96px; height: 96px; }
+.mode { margin-left: auto; display: inline-flex; border: 2px solid var(--edge); border-radius: 999px;
+  box-shadow: 3px 4px 0 var(--pop); overflow: hidden; align-self: center; }
+.mode button { font: inherit; font-weight: 700; padding: 8px 18px; border: 0; cursor: pointer;
+  background: var(--sheet); color: var(--ink); }
+.mode button + button { border-left: 2px solid var(--edge); }
+.mode button[aria-pressed="true"] { background: var(--accent); color: var(--onaccent); }
+.mode button:focus-visible { outline: 3px solid var(--focus); outline-offset: -5px; }
 h1 { font-size: clamp(2.6rem, 7vw, 4rem); line-height: 1; margin: 0; }
 .tagline { color: var(--muted); margin: 8px 0 0; font-size: 1.1rem; }
 .lead { font-size: 1.15rem; max-width: 760px; margin: 32px 0 24px; }
@@ -64,18 +75,20 @@ footer .links { display: flex; gap: 20px; flex-wrap: wrap; }
 footer a { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); text-decoration: none; }
 footer a:hover { text-decoration: underline; }
 footer img, footer svg { width: 20px; height: 20px; }
+.credits { flex-basis: 100%; margin: 0; font-size: .8rem; line-height: 1.7; opacity: .85; }
+.credits a { display: inline; font-weight: 500; color: inherit; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 </style>
 </head>
 <body>
 <header>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/logo-dark.svg">
-    <img src="images/logo-light.svg" alt="">
-  </picture>
+  <img src="images/logo-light.svg" data-light="images/logo-light.svg" data-dark="images/logo-dark.svg" alt="">
   <div>
     <h1>Sandtide</h1>
     <p class="tagline">A warm paper-and-ink theme for GNOME</p>
+  </div>
+  <div class="mode" role="group" aria-label="Color mode">
+    <button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button>
   </div>
 </header>
 <main>
@@ -85,10 +98,7 @@ footer img, footer svg { width: 20px; height: 20px; }
     <a class="btn" href="https://github.com/shariffcc/sandtide"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>View on GitHub</a>
   </div>
   <div class="shot">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="images/desktop-dark.png">
-      <img src="images/desktop-light.png" alt="A Sandtide desktop: Files, Terminal and Text Editor over the Tide wallpaper, with the desktop clock">
-    </picture>
+    <img src="images/desktop-light.png" data-light="images/desktop-light.png" data-dark="images/desktop-dark.png" alt="A Sandtide desktop: Files, Terminal and Text Editor over the Tide wallpaper, with the desktop clock">
   </div>
 
   <h2>What it changes</h2>
@@ -104,11 +114,11 @@ footer img, footer svg { width: 20px; height: 20px; }
   </div>
 
   <h2>The look</h2>
-      <figure><figcaption>8 accent colors</figcaption><img src="images/accents.png" alt="The eight accents in light and dark" loading="lazy"></figure>
-      <figure><figcaption>Icons</figcaption><img src="images/icons.png" alt="Sandtide icons in light and dark" loading="lazy"></figure>
-      <figure><figcaption>Cursors</figcaption><img src="images/cursors.png" alt="Every Sandtide cursor in light and dark" loading="lazy"></figure>
-      <figure><figcaption>Wallpapers</figcaption><img src="images/wallpapers.jpg" alt="The Tide, Stack and Galaxy wallpapers in light and dark" loading="lazy"></figure>
-      <figure><figcaption>Boot splash</figcaption><img src="images/bootsplash.png" alt="The Sandtide boot splash in light and dark" loading="lazy"></figure>
+      <figure><figcaption>8 accent colors</figcaption><img src="images/site/accents-light.png" data-light="images/site/accents-light.png" data-dark="images/site/accents-dark.png" alt="The eight accent colors" loading="lazy"></figure>
+      <figure><figcaption>Icons</figcaption><img src="images/site/icons-light.png" data-light="images/site/icons-light.png" data-dark="images/site/icons-dark.png" alt="Sandtide icons: folders, apps and file types" loading="lazy"></figure>
+      <figure><figcaption>Cursors</figcaption><img src="images/site/cursors-light.png" data-light="images/site/cursors-light.png" data-dark="images/site/cursors-dark.png" alt="Every Sandtide cursor" loading="lazy"></figure>
+      <figure><figcaption>Wallpapers</figcaption><img src="images/site/wallpapers-light.jpg" data-light="images/site/wallpapers-light.jpg" data-dark="images/site/wallpapers-dark.jpg" alt="The Tide, Stack and Galaxy wallpapers" loading="lazy"></figure>
+      <figure><figcaption>Boot splash</figcaption><img src="images/site/bootsplash-light.png" data-light="images/site/bootsplash-light.png" data-dark="images/site/bootsplash-dark.png" alt="The Sandtide boot splash" loading="lazy"></figure>
 
   <h2 id="install">Install</h2>
   <p>For Ubuntu 24.04 with GNOME 46. Run these in a terminal:</p>
@@ -127,10 +137,27 @@ git clone https://github.com/shariffcc/sandtide.git && cd sandtide
   <span>Copyright &copy; 2026 <a href="https://shariff.cc">Shariff</a> &middot; GPL-3.0-or-later</span>
   <span class="links">
     <a href="https://github.com/shariffcc/sandtide"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>github.com/shariffcc/sandtide</a>
-    <a href="https://shariff.cc"><picture><source media="(prefers-color-scheme: dark)" srcset="images/site-dark.svg"><img src="images/site-light.svg" alt=""></picture>www.shariff.cc</a>
+    <a href="https://shariff.cc"><img src="images/site-light.svg" data-light="images/site-light.svg" data-dark="images/site-dark.svg" alt="">www.shariff.cc</a>
   </span>
+  <p class="credits">Built on <a href="https://github.com/lassekongo83/adw-gtk3">adw-gtk3</a> (LGPL-2.1) and
+  <a href="https://gitlab.gnome.org/GNOME/gnome-shell">GNOME Shell</a> (GPL-2.0-or-later).
+  Fonts: JetBrains Mono and Hind Siliguri (OFL), Nerd Fonts symbols (MIT), downloaded by the installer.
+  App icons are simple drawings in Sandtide's style; names and logos belong to their owners.
+  Sandtide is free software under the <a href="https://github.com/shariffcc/sandtide/blob/main/LICENSE">GPL-3.0-or-later</a>.</p>
 </footer>
 <script>
+const buttons = document.querySelectorAll('.mode button');
+function setMode(mode, save) {
+  document.documentElement.dataset.theme = mode;
+  for (const img of document.querySelectorAll('img[data-light]')) img.src = img.dataset[mode];
+  for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+  if (save) localStorage.setItem('sandtide-theme', mode);
+}
+for (const b of buttons) b.addEventListener('click', () => setMode(b.dataset.mode, true));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  if (!localStorage.getItem('sandtide-theme')) setMode(e.matches ? 'dark' : 'light', false);
+});
+setMode(document.documentElement.dataset.theme, false);
 document.querySelector('.copy').addEventListener('click', async (e) => {
   await navigator.clipboard.writeText(document.querySelector('pre code').textContent);
   e.target.textContent = 'Copied';
