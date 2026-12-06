@@ -64,7 +64,7 @@ install_qt() {
 			else
 				info "$id has never been started: run it once, then run the installer again for its Color Scheme menu"
 			fi
-			flatpak info --show-permissions "$id" 2>/dev/null | grep -q 'xdg-config/kdeglobals' || no_perm="$no_perm $id"
+			flatpak info --show-permissions "$id" 2>/dev/null | grep 'xdg-config/kdeglobals' >/dev/null || no_perm="$no_perm $id"
 		done
 		[ -n "$kde_apps" ] && info "KDE Flatpaks themed through ~/.config/kdeglobals: $(printf '%s ' $kde_apps)"
 		[ -n "$no_perm" ] && warn "these KDE Flatpaks can't read ~/.config/kdeglobals:$no_perm (fix: flatpak override --user --filesystem=xdg-config/kdeglobals:ro <id>)"

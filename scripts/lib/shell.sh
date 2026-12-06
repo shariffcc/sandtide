@@ -29,7 +29,7 @@ _set_gsetting_dir() {
 	local dir="$1" schema="$2" key="$3" value="$4" old
 	gsettings --schemadir "$dir" writable "$schema" "$key" >/dev/null 2>&1 \
 		|| { info "$schema $key not available — skipped"; return 0; }
-	if ! { [ -f "$MANIFEST" ] && grep -q "^gsettingdir $dir $schema $key " "$MANIFEST"; }; then
+	if ! manifest_has_prefix "gsettingdir $dir $schema $key "; then
 		old="$(gsettings --schemadir "$dir" get "$schema" "$key")"
 		manifest_add "gsettingdir $dir $schema $key $old"
 		[ "$DRY_RUN" = 1 ] || info "saved $schema $key = $old"
@@ -45,7 +45,7 @@ install_shell() {
 		return 0
 	fi
 	step "GNOME Shell theme"
-	if ! gnome-extensions info "$USER_THEME_UUID" | grep -q 'Enabled: Yes'; then
+	if ! gnome-extensions info "$USER_THEME_UUID" | grep 'Enabled: Yes' >/dev/null; then
 		warn "User Themes is installed but turned off. Turn it on with:"
 		info "gnome-extensions enable $USER_THEME_UUID"
 	fi
@@ -53,7 +53,7 @@ install_shell() {
 		|| { warn "$HOME/.themes/$NAME-Light/gnome-shell is missing: install the gtk component first"; return 0; }
 
 	mode="$(color_mode)"; Mode="Light"; [ "$mode" = dark ] && Mode="Dark"
-	if gsettings list-schemas 2>/dev/null | grep -qx "$USER_THEME_SCHEMA"; then
+	if gsettings list-schemas 2>/dev/null | grep -x "$USER_THEME_SCHEMA" >/dev/null; then
 		set_gsetting "$USER_THEME_SCHEMA" name "$NAME-$Mode"
 	elif dir="$(_user_theme_schemadir)"; then
 		_set_gsetting_dir "$dir" "$USER_THEME_SCHEMA" name "$NAME-$Mode"
@@ -62,4 +62,21 @@ install_shell() {
 		return 0
 	fi
 	info "Shell theme: $NAME-$Mode (the change shows up right away)"
+	keep_theme_under_blur
+}
+
+# Blur my Shell (v70+) restyles the controls in blurred popups with its own !important CSS,
+# and on GNOME 46 that falls back to GNOME blue (toggles, focus rings). Its "preserve shell
+# theme" switch keeps the blur but leaves the controls to our theme.
+BMS_UUID="blur-my-shell@aunetx"
+keep_theme_under_blur() {
+	local d dir="" schema="org.gnome.shell.extensions.blur-my-shell.popup"
+	for d in "${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$BMS_UUID/schemas" \
+		"/usr/share/gnome-shell/extensions/$BMS_UUID/schemas"; do
+		[ -f "$d/gschemas.compiled" ] && { dir="$d"; break; }
+	done
+	[ -n "$dir" ] || return 0
+	gsettings --schemadir "$dir" writable "$schema" preserve-shell-theme >/dev/null 2>&1 || return 0
+	_set_gsetting_dir "$dir" "$schema" preserve-shell-theme true
+	info "Blur my Shell: popups keep the blur, controls use the $NAME colors"
 }

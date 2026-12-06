@@ -53,9 +53,13 @@ GNOME swaps the wallpaper pair by itself. Ghostty, Text Editor, Firefox and the 
 
 - Before changing a file, the installer copies it to `~/.local/state/sandtide/backup/`.
 - Every change is logged in a manifest in `~/.local/state/sandtide/`, and `uninstall.sh` undoes the manifest in reverse order.
+- Each manifest line is tagged with the part that made it (`@cursor created …`), so `./install.sh --remove cursor` can undo just that part. The undo code lives in `scripts/lib/undo.sh`. If one part needs another (the Shell theme needs the gtk part), list the pair in `PART_NEEDS` there.
 - Shell and config files get only a small marked block (`# >>> sandtide >>>`), never a rewrite.
 
-If you add a new part, record every file and setting it touches through the helpers in `scripts/lib/common.sh` (`track`, `set_gsetting`, `add_block`), so uninstall can undo it.
+If you add a new part:
+- add it to `MENU_ITEMS` in `scripts/lib/menu.sh`
+- call it through `part <id> install_<id>` in `scripts/install.sh`, so its changes get the tag
+- record every file and setting it touches through the helpers in `scripts/lib/common.sh` (`track`, `set_gsetting`, `add_block`), so uninstall can undo it
 
 ## Images and screenshots
 

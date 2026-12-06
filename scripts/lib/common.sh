@@ -38,14 +38,54 @@ step() { printf '%s==>%s %s%s%s\n' "$c_ok" "$c_0" "$c_b" "$*" "$c_0"; }
 info() { printf '    %s%s%s\n' "$c_dim" "$*" "$c_0"; }
 warn() { printf '%s  ! %s%s\n' "$c_warn" "$*" "$c_0"; }
 die()  { printf '%s  ✘ %s%s\n' "$c_err" "$*" "$c_0" >&2; exit 1; }
+
+# The name in big letters at the top of install/uninstall: water (the accent) over sand.
+# Uses the terminal's own 16 colors, so it looks right in any palette. Plain text when the
+# output isn't a terminal, NO_COLOR is set, the window is narrow, or the project is renamed.
+BANNER_ROWS=(
+	'███████╗ █████╗ ███╗   ██╗██████╗ ████████╗██╗██████╗ ███████╗'
+	'██╔════╝██╔══██╗████╗  ██║██╔══██╗╚══██╔══╝██║██╔══██╗██╔════╝'
+	'███████╗███████║██╔██╗ ██║██║  ██║   ██║   ██║██║  ██║█████╗'
+	'╚════██║██╔══██║██║╚██╗██║██║  ██║   ██║   ██║██║  ██║██╔══╝'
+	'███████║██║  ██║██║ ╚████║██████╔╝   ██║   ██║██████╔╝███████╗'
+	'╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═════╝    ╚═╝   ╚═╝╚═════╝ ╚══════╝'
+)
+banner() {
+	local sub="${1:-a warm paper-and-ink theme for GNOME}" slot=6 file="$CONFIG/$NAME_LC/accent.sh" i
+	if [ ! -t 1 ] || [ -n "${NO_COLOR:-}" ] || [ "$NAME" != Sandtide ] || [ "${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}" -lt 66 ]; then
+		printf '\n%s%s%s — %s\n\n' "$c_b" "$NAME" "$c_0" "$sub"
+		return 0
+	fi
+	if [ -n "${ACCENT_ANSI:-}" ]; then slot="$ACCENT_ANSI"
+	elif [ -r "$file" ]; then slot="$(sed -n 's/^SD_ACCENT_ANSI=//p' "$file")"; fi
+	case "$slot" in [0-7]) ;; *) slot=6 ;; esac
+	printf '\n'
+	for i in 0 1 2 3 4 5; do
+		if [ "$i" -lt 3 ]; then printf '  \e[1;3%sm%s%s\n' "$slot" "${BANNER_ROWS[$i]}" "$c_0"
+		else printf '  \e[1;33m%s%s\n' "${BANNER_ROWS[$i]}" "$c_0"; fi
+	done
+	printf '  \e[3%sm≈≈≈%s %s%s%s \e[33m≈≈≈%s\n\n' "$slot" "$c_0" "$c_dim" "$sub" "$c_0" "$c_0"
+}
 has()  { command -v "$1" >/dev/null 2>&1; }
 run()  { if [ "$DRY_RUN" = 1 ]; then info "(dry-run) $*"; else "$@"; fi; }
 
-manifest_has() { [ -f "$MANIFEST" ] && grep -qxF -- "$1" "$MANIFEST"; }
+# The change log. Lines are tagged "@<part> " with the menu id of the part being installed
+# (PART, set by install.sh), so one part can be removed later; see lib/undo.sh.
+# The checks below ignore the tag: a change is logged once, with the value from before Sandtide.
+PART=""
+MANIFEST_V2="# $NAME_LC change log v2: lines start with @<part>"
+manifest_has() {
+	[ -f "$MANIFEST" ] && L="$1" awk '{ sub(/^@[a-z0-9-]+ /, "") } $0 == ENVIRON["L"] { f = 1; exit } END { exit !f }' "$MANIFEST"
+}
+# Is there a line starting with this text (ignoring the tag)?
+manifest_has_prefix() {
+	[ -f "$MANIFEST" ] && L="$1" awk '{ sub(/^@[a-z0-9-]+ /, "") } index($0, ENVIRON["L"]) == 1 { f = 1; exit } END { exit !f }' "$MANIFEST"
+}
 manifest_add() {
 	[ "$DRY_RUN" = 1 ] && return 0
 	mkdir -p "$STATE_DIR"
-	manifest_has "$1" || printf '%s\n' "$1" >> "$MANIFEST"
+	[ -s "$MANIFEST" ] || printf '%s\n' "$MANIFEST_V2" > "$MANIFEST"
+	manifest_has "$1" || printf '%s\n' "${PART:+@$PART }$1" >> "$MANIFEST"
 }
 
 # Remember the original state of a path before we touch it (first time only).
@@ -79,7 +119,7 @@ render() {
 # Nerd Font symbols (prompt chips) for terminals without built-in glyphs (Ghostty has them).
 ensure_symbols_font() {
 	local dest="$HOME/.local/share/fonts/SymbolsNerdFont" ver="3.4.0" tmp
-	if ! fc-list : family 2>/dev/null | grep -q '^Symbols Nerd Font'; then
+	if ! fc-list : family 2>/dev/null | grep '^Symbols Nerd Font' >/dev/null; then
 		has curl && has unzip || { warn "curl/unzip missing: install Symbols Nerd Font manually"; return 0; }
 		tmp="$(mktemp -d)"
 		info "downloading Symbols Nerd Font $ver (MIT)"
@@ -112,7 +152,7 @@ copy() {
 set_gsetting() {
 	local schema="$1" key="$2" value="$3" old
 	gsettings writable "$schema" "$key" >/dev/null 2>&1 || { info "$schema $key not available — skipped"; return 0; }
-	if ! { [ -f "$MANIFEST" ] && grep -q "^gsetting $schema $key " "$MANIFEST"; }; then
+	if ! manifest_has_prefix "gsetting $schema $key "; then
 		old="$(gsettings get "$schema" "$key")"
 		manifest_add "gsetting $schema $key $old"
 		[ "$DRY_RUN" = 1 ] || info "saved $schema $key = $old"

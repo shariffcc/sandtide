@@ -6,9 +6,12 @@
 #   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
 #   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, sound, clock, switcher)
 #   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
-#                                            neofetch extras | editor | dock |
+#                                            neofetch extras | gtk-theme editor | shell-theme dock |
 #                                            vscode firefox chrome qt telegram flatpak)
 #   ./scripts/install.sh --with vscode       also install opt-in parts (vscode: replaces your VS Code theme)
+#   ./scripts/install.sh --add vscode,cursor add parts, keep the rest as it is (names: --status)
+#   ./scripts/install.sh --remove cursor     remove parts and put back what they changed
+#   ./scripts/install.sh --status            list the parts and which are installed
 #   ./scripts/install.sh --dry-run           show what would change
 #
 # Components (default: all available): terminal gtk shell icons cursor apps wallpaper fonts sound clock switcher
@@ -16,6 +19,8 @@
 
 # shellcheck source=lib/common.sh
 . "$(dirname "$0")/lib/common.sh"
+# shellcheck source=lib/undo.sh
+. "$(dirname "$0")/lib/undo.sh"
 # shellcheck source=lib/shell.sh
 . "$(dirname "$0")/lib/shell.sh"
 # shellcheck source=lib/icons.sh
@@ -39,6 +44,7 @@ WITH=""
 YES=0
 MENU=0
 ACCENT_ARG=""
+ADD="" REMOVE="" STATUS=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--accent) ACCENT_ARG="${2:-}"; shift ;;
@@ -49,16 +55,31 @@ while [ $# -gt 0 ]; do
 		--skip=*) SKIP="${1#*=}" ;;
 		--with) WITH="${2:-}"; shift ;;
 		--with=*) WITH="${1#*=}" ;;
+		--add) ADD="${2:-}"; shift ;;
+		--add=*) ADD="${1#*=}" ;;
+		--remove) REMOVE="${2:-}"; shift ;;
+		--remove=*) REMOVE="${1#*=}" ;;
+		--status) STATUS=1 ;;
 		--dry-run|-n) DRY_RUN=1 ;;
 		--yes|-y) YES=1 ;;
 		--menu) MENU=1 ;;
-		-h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		-h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) die "unknown option: $1" ;;
 	esac
 	shift
 done
 want() { [ -z "$ONLY" ] || [[ ",$ONLY," == *",$1,"* ]]; }
-skip() { [[ ",$SKIP," == *",$1,"* ]] && info "$1 — skipped (--skip)"; }
+skip() { [[ ",$SKIP," == *",$1,"* ]] && { [ -n "$ONLY_IDS" ] || info "$1 — skipped (--skip)"; }; }
+# part <menu id> <command>: run one install step and tag its changes with the part, so
+# --remove can undo just that part. With --add, only the added parts run.
+ONLY_IDS=""
+part() {
+	local id="$1"; shift
+	[ -z "$ONLY_IDS" ] || [[ ",$ONLY_IDS," == *",$id,"* ]] || return 0
+	PART="$id"
+	"$@"
+	PART=""
+}
 
 # ---------- accent ----------
 ACCENT_FILE="$CONFIG/$NAME_LC/accent.sh"
@@ -79,11 +100,55 @@ if [ -n "$SD_COMPONENTS" ]; then
 	done
 fi
 [ -n "${SD_ACCENT:-}" ] && current_accent="$SD_ACCENT"
-SAVE_SETTINGS=0
+
+# ---------- --status ----------
+if [ "$STATUS" = 1 ]; then
+	say "${c_b}$NAME parts${c_0}   (✔ installed · add with --add <name>, remove with --remove <name>)"
+	[ ! -s "$MANIFEST" ] || manifest_tagged || warn "made by an older $NAME: run ./uninstall.sh and ./install.sh once to track single parts"
+	_inst="$(parts_installed)"
+	for _a in "${MENU_ITEMS[@]}"; do
+		IFS='|' read -r _id _comp _label _def <<<"$_a"
+		if grep -qxF -- "$_id" <<<"$_inst"; then _m="${c_ok}✔${c_0}"; else _m="${c_dim}·${c_0}"; fi
+		printf '  %s %-15s %s%s%s\n' "$_m" "$_id" "$c_dim" "$_label" "$c_0"
+	done
+	exit 0
+fi
+
+SAVE_SETTINGS=0 RAN_MENU=0 REMOVE_IDS=""
+# --add / --remove: change single parts, keep everything else (and update the saved choices)
+if [ -n "$ADD$REMOVE" ]; then
+	_ids=" $(for _a in "${MENU_ITEMS[@]}"; do printf '%s ' "${_a%%|*}"; done)"
+	for _id in ${ADD//,/ } ${REMOVE//,/ }; do
+		[[ "$_ids" == *" $_id "* ]] || die "unknown part '$_id' (see ./install.sh --status)"
+	done
+	if [ -n "$REMOVE" ] && [ -s "$MANIFEST" ] && ! manifest_tagged; then
+		die "this install was made by an older $NAME, which doesn't record which part changed what. Run ./uninstall.sh once, then ./install.sh"
+	fi
+	[ -z "$REMOVE" ] || REMOVE_IDS="$(parts_with_dependents "$REMOVE")"
+	_picked=""
+	for _a in "${MENU_ITEMS[@]}"; do
+		IFS='|' read -r _id _comp _label _def <<<"$_a"
+		[[ ",$REMOVE_IDS," == *",$_id,"* ]] && continue
+		if [[ ",$ADD," == *",$_id,"* ]]; then _picked+="$_id"$'\n'; continue; fi
+		if [ -n "$SD_COMPONENTS" ]; then _on="$(menu_default "$_id" "$_comp" "$_def")"
+		elif part_installed "$_id"; then _on=on; else _on=off; fi
+		if [ "$_on" = on ]; then
+			_picked+="$_id"$'\n'
+		fi
+	done
+	menu_apply "${ACCENT_ARG:-$current_accent}" "$_picked" "${SD_WALLPAPER:-tide}"
+	ONLY_IDS="${ADD:-none}"
+	SAVE_SETTINGS=1 YES=1
 # No options on a terminal (or --menu): let the user pick everything in a menu
-if [ "$MENU" = 1 ] || { [ "$YES" = 0 ] && [ -z "$ONLY$SKIP$WITH$ACCENT_ARG" ] && [ -t 0 ] && [ -t 1 ]; }; then
+elif [ "$MENU" = 1 ] || { [ "$YES" = 0 ] && [ -z "$ONLY$SKIP$WITH$ACCENT_ARG" ] && [ -t 0 ] && [ -t 1 ]; }; then
 	run_menu
-	SAVE_SETTINGS=1
+	SAVE_SETTINGS=1 RAN_MENU=1
+	# unticking something that is installed removes it (with the parts that need it)
+	REMOVE_IDS="$(menu_removals)"
+	if [ -n "$REMOVE_IDS" ]; then
+		_p="$(grep -vxF -f <(tr ',' '\n' <<<"$REMOVE_IDS") <<<"$PICKED")" || true
+		menu_apply "$ACCENT_ARG" "$_p" "$WALLPAPER"
+	fi
 elif [ -z "$ONLY$SKIP$WITH" ]; then
 	# -y / not a terminal: repeat the saved choices (or the defaults on a first install)
 	ONLY="$SD_COMPONENTS" SKIP="$SD_SKIP" WITH="$SD_WITH"
@@ -96,7 +161,9 @@ if [ -z "$ACCENT_ARG" ] && [ -t 0 ] && [ "$YES" = 0 ]; then
 	read -r -p "Accent [$current_accent]: " ACCENT_ARG
 fi
 set_accent "${ACCENT_ARG:-$current_accent}"
-step "Installing $NAME (accent: $ACCENT)$([ "$DRY_RUN" = 1 ] && echo ' — dry run')"
+banner
+if [ "$ONLY_IDS" = none ]; then step "Updating $NAME$([ "$DRY_RUN" = 1 ] && echo ' — dry run')"
+else step "Installing $NAME (accent: $ACCENT)$([ "$DRY_RUN" = 1 ] && echo ' — dry run')"; fi
 
 render_accent_file() {
 	track "$ACCENT_FILE"
@@ -347,44 +414,53 @@ CONF
 }
 save_settings
 
+# Removed parts first (unticked in the menu, or --remove)
+if [ -n "$REMOVE_IDS" ]; then
+	remove_parts "$REMOVE_IDS" || true
+fi
+
+install_font() { step "Font: $MONO + Nerd Font symbols"; ensure_font; ensure_symbols_font; }
+
 if want terminal; then
-	skip font || { step "Font: $MONO + Nerd Font symbols"; ensure_font; ensure_symbols_font; }
-	skip ghostty || install_ghostty
-	skip gnome-terminal || install_gnome_terminal
-	skip starship || install_starship
-	skip shell || install_shell_env
-	skip vim || install_vim
-	skip neofetch || install_neofetch
-	skip extras || install_extras
+	skip font || part font install_font
+	skip ghostty || part ghostty install_ghostty
+	skip gnome-terminal || part gnome-terminal install_gnome_terminal
+	skip starship || part starship install_starship
+	skip shell || part shellrc install_shell_env
+	skip vim || part vim install_vim
+	skip neofetch || part neofetch install_neofetch
+	skip extras || part extras install_extras
 fi
 
 if want gtk; then
-	install_gtk
-	skip editor || install_editor_schemes
+	skip gtk-theme || part gtk install_gtk
+	skip editor || part editor install_editor_schemes
 fi
 
 if want shell; then
-	install_shell
-	skip dock || install_dock
+	skip shell-theme || part gshell install_shell
+	skip dock || part dock install_dock
 fi
 
-want icons && install_icons
-want cursor && install_cursor
+want icons && part icons install_icons
+want cursor && part cursor install_cursor
 if want apps; then
 	for _app in flatpak vscode firefox chrome qt telegram; do
 		declare -F "install_$_app" >/dev/null || continue
 		# opt-in parts change something you chose yourself (your VS Code theme)
 		if [ "$_app" = vscode ] && [[ ",$WITH," != *",vscode,"* ]]; then
-			info "vscode — not installed (opt-in: --with vscode)"; continue
+			[ -n "$ONLY_IDS" ] || part_installed vscode \
+				|| info "vscode — not installed (opt-in: tick it in the menu, or ./install.sh --add vscode)"
+			continue
 		fi
-		skip "$_app" || "install_$_app"
+		skip "$_app" || part "$_app" "install_$_app"
 	done
 fi
-want wallpaper && install_wallpaper
-want fonts && install_fonts
-want sound && install_sound
-want clock && install_clock
-want switcher && install_switcher
+want wallpaper && part wallpaper install_wallpaper
+want fonts && part fonts install_fonts
+want sound && part sound install_sound
+want clock && part clock install_clock
+want switcher && part switcher install_switcher
 
 step "Done."
 info "Backups and the change log: $STATE_DIR"

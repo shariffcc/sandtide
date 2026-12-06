@@ -14,7 +14,7 @@ VSCODE_EXT_ID="$NAME_LC.$NAME_LC-theme"
 # Set a top-level key in a JSONC file, logging its old value the first time only.
 set_jsonkey() {
 	local file="$1" key="$2" value="$3" old
-	if ! { [ -f "$MANIFEST" ] && awk -v p="jsonkey $file $key " 'index($0, p) == 1 { f = 1 } END { exit !f }' "$MANIFEST"; }; then
+	if ! manifest_has_prefix "jsonkey $file $key "; then
 		old="$(node "$REPO/scripts/jsonkey.mjs" get "$file" "$key")" || { warn "$file is not valid JSON: $key not set"; return 0; }
 		manifest_add "jsonkey $file $key $old"
 		[ "$DRY_RUN" = 1 ] || info "saved $key = $old"
@@ -63,3 +63,4 @@ install_vscode() {
 	set_jsonkey "$settings" workbench.preferredDarkColorTheme "\"$NAME Dark\""
 	[ "$DRY_RUN" = 1 ] || info "VS Code follows GNOME Light/Dark: $NAME Light / $NAME Dark (reload open windows)"
 }
+

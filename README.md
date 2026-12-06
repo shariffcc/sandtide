@@ -78,10 +78,10 @@ git clone https://github.com/shariffcc/sandtide.git && cd sandtide
 ./install.sh
 ```
 
-A menu opens. Pick:
-1. an **accent color**
-2. **what to change**: untick anything you want to keep as it is
-3. a **wallpaper**: `tide`, `stack` or `galaxy`
+A menu opens in the terminal:
+- **Accent color** and **wallpaper** (`tide`, `stack` or `galaxy`): change them with ← →. The menu takes the accent color as you go.
+- **What to change**: move with ↑ ↓ and press Space to tick or untick. Anything unticked stays as it is.
+- Press **Enter** to see a summary, then Enter again to install.
 
 That's it. Log out and back in once so the desktop clock appears.
 
@@ -99,12 +99,15 @@ That's it. Log out and back in once so the desktop clock appears.
 ./install.sh --skip vim,neofetch   # leave some parts out
 ./install.sh --with vscode         # add VS Code (off by default: it replaces your VS Code theme)
 ./install.sh --dry-run             # show what would change, change nothing
+./install.sh --status              # list every part and whether it's installed
+./install.sh --add vscode          # add parts, keep everything else as it is
+./install.sh --remove cursor       # remove parts and put back what they changed
 ```
 </details>
 
 ## Change settings later
 
-Run `./install.sh` again. The menu remembers your last choices.
+Run `./install.sh` again. The menu remembers your last choices and marks each part as *installed*, *new* or *will be removed*. Untick something that's installed and it's removed, with your own setting put back.
 
 | To change | Do this |
 |---|---|
@@ -115,8 +118,10 @@ Run `./install.sh` again. The menu remembers your last choices.
 | 12 or 24 hour clock | Settings → System → Date & Time |
 | Sound volume | Settings → Sound → Volume Levels → System Sounds |
 | Bangla font or font sizes | edit `~/.config/sandtide/config`, then `./install.sh -y --only fonts` |
-| Remove one part | run `./uninstall.sh`, then `./install.sh` and untick it |
-| Remove everything | `./uninstall.sh` |
+| See what's installed | `./install.sh --status` |
+| Add a part (for example VS Code) | `./install.sh --add vscode`, or tick it in the menu |
+| Remove a part (for example the cursor) | `./install.sh --remove cursor`, or untick it in the menu |
+| Remove everything | `./uninstall.sh` (it asks first; `--yes` skips the question) |
 
 All saved choices live in `~/.config/sandtide/config`. After editing it, run `./install.sh -y`.
 

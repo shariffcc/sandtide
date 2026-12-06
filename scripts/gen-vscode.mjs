@@ -18,7 +18,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const T = JSON.parse(readFileSync(join(ROOT, 'src/tokens.json'), 'utf8'));
 const NAME = readFileSync(join(ROOT, 'theme.conf'), 'utf8').match(/^NAME=(\w+)/m)[1];
 const NAME_LC = NAME.toLowerCase();
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const ENGINE = '^1.80.0';
 const MODES = ['light', 'dark'];
 const Cap = (m) => m[0].toUpperCase() + m.slice(1);
@@ -104,7 +104,9 @@ function palette(mode) {
 		mint: t.mint,
 		rose: t.rose,
 		peri: t.peri,
-		sun: t.sun
+		sun: t.sun,
+		// code blocks: a sunken well, so they stand apart from the sidebar/chat they sit in
+		well: dark ? t.paper : t.facel
 	};
 	ui.accentHover = hover(ui.onaccent, ui.accent, t);
 	return { t, a, ansi, ed, ui, term: T.ansi[mode] };
@@ -249,9 +251,9 @@ function workbench({ ed, ui, term, a, t }) {
 		'textLink.activeForeground': ui.accent,
 		'textBlockQuote.background': ui.sidebar,
 		'textBlockQuote.border': ui.accent,
-		'textCodeBlock.background': ui.sidebar,
-		'textPreformat.foreground': ed.cyan,
-		'textPreformat.background': ui.sidebar,
+		'textCodeBlock.background': ui.well,
+		'textPreformat.foreground': ui.accent,
+		'textPreformat.background': ui.well,
 		'textSeparator.foreground': ui.rule,
 		'progressBar.background': ui.accent,
 		'toolbar.hoverBackground': alpha(ui.rule, 0.8),
@@ -876,6 +878,8 @@ const UI_PAIRS = [
 	['cursor', 'editorCursor.foreground', 'editor.background', 3],
 	['sidebar fg/bg', 'sideBar.foreground', 'sideBar.background', 4.5],
 	['sidebar description', 'descriptionForeground', 'sideBar.background', 4.5],
+	['inline code', 'textPreformat.foreground', 'textPreformat.background', 4.5],
+	['code block text', 'foreground', 'textCodeBlock.background', 4.5],
 	['list highlight', 'list.highlightForeground', 'sideBar.background', 4.5],
 	['list selection', 'list.activeSelectionForeground', 'list.activeSelectionBackground', 4.5],
 	['list inactive sel', 'list.inactiveSelectionForeground', 'list.inactiveSelectionBackground', 4.5],

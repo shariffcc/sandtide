@@ -1,6 +1,6 @@
 # App themes
 
-The installer's `apps` part themes these apps. Leave any of them out with `--skip`, for example `./install.sh --skip chrome,telegram`.
+The installer's `apps` part themes these apps. Untick any of them in the menu, or remove one later with `./install.sh --remove chrome`.
 
 | App | Automatic? | What you do |
 |---|---|---|
@@ -9,7 +9,7 @@ The installer's `apps` part themes these apps. Leave any of them out with `--ski
 | KDE/Qt apps (Filelight, Kdenlive) | colors yes, follows light/dark | Kdenlive: pick Sandtide once (see below) |
 | Chrome | no | load the theme once (see below) |
 | Telegram | no | load the themes once (see below) |
-| VS Code | optional (`--with vscode`) | reload open windows |
+| VS Code | optional, you choose | tick it in the menu, or `./install.sh --add vscode` |
 
 ## Chrome
 
@@ -45,9 +45,12 @@ Colors are written to `~/.config/kdeglobals` and switch with light/dark. KDE Fla
 
 ## VS Code
 
-Off by default, because it replaces your current VS Code theme. Add it with `./install.sh --with vscode`.
+Off by default, because it replaces your current VS Code theme. You can turn it on or off at any time:
 
-It installs the Sandtide extension and sets VS Code to follow GNOME's light/dark setting. Only the default profile is changed. With Settings Sync on, the change reaches your other machines too.
+- **While installing:** tick **VS Code theme** in the menu.
+- **Later:** `./install.sh --add vscode` to add it, `./install.sh --remove vscode` to remove it. Unticking it in the menu removes it too.
+
+It installs the Sandtide extension in your current accent and sets VS Code to follow GNOME's light/dark setting. Turning it off removes the extension and puts your own theme settings back. Only the default profile is changed. With Settings Sync on, the change reaches your other machines too. Reload open VS Code windows after either step.
 
 ## Apps that can't be themed
 
