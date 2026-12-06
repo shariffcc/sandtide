@@ -3,12 +3,12 @@
 #
 #   ./scripts/install.sh                     interactive (asks for the accent)
 #   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
-#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, switcher)
+#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, switcher)
 #   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
 #                                            neofetch extras | editor | dock)
 #   ./scripts/install.sh --dry-run           show what would change
 #
-# Components (default: all available): terminal gtk shell icons switcher
+# Components (default: all available): terminal gtk shell icons cursor switcher
 # Undo everything with ./scripts/uninstall.sh
 
 # shellcheck source=lib/common.sh
@@ -18,7 +18,7 @@
 # shellcheck source=lib/icons.sh
 . "$(dirname "$0")/lib/icons.sh"
 
-COMPONENTS_ALL="terminal gtk shell icons switcher"
+COMPONENTS_ALL="terminal gtk shell icons cursor switcher"
 ONLY=""
 SKIP=""
 ACCENT_ARG=""
@@ -92,18 +92,19 @@ install_gnome_terminal() {
 	fi
 	if [ "$DRY_RUN" = 1 ]; then info "(dry-run) dconf load $ACCENT profiles"; return 0; fi
 	sed -e "s|@NAME@|$NAME|g" -e "s|@MONO@|$MONO|g" "$REPO/terminal/gnome-terminal/$ACCENT.dconf" | dconf load "$root"
-	local list
+	# "<Name>" is the default profile. The switcher copies the Light or Dark colors into it,
+	# and GNOME Terminal recolors open tabs that use it straight away.
+	local list src
+	[ "$(color_mode)" = dark ] && src="$dark" || src="$light"
+	dconf dump "$root:$src/" | dconf load "$root:$auto/"
+	dconf write "$root:$auto/visible-name" "'$NAME'"
 	list="$(gsettings get org.gnome.Terminal.ProfilesList list)"
-	for id in "$light" "$dark"; do
+	for id in "$light" "$dark" "$auto"; do
 		[[ "$list" == *"$id"* ]] || list="${list%]}, '$id']"
 	done
 	gsettings set org.gnome.Terminal.ProfilesList list "$list"
-	if [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'" ]; then
-		gsettings set org.gnome.Terminal.ProfilesList default "$dark"
-	else
-		gsettings set org.gnome.Terminal.ProfilesList default "$light"
-	fi
-	info "added '$NAME Light' and '$NAME Dark' (default follows the current mode)"
+	gsettings set org.gnome.Terminal.ProfilesList default "$auto"
+	info "added '$NAME' (default, follows Light/Dark) plus fixed '$NAME Light' and '$NAME Dark'"
 }
 
 install_starship() {
@@ -194,11 +195,11 @@ install_gtk() {
 	copy "$REPO/themes/gtk4/$NAME_LC-$mode.css" "$g4/gtk.css"
 
 	# Switch helper (the Phase 4 auto-switcher calls the same script)
-	local light dark
+	local light dark auto
 	# shellcheck source=/dev/null
 	. "$REPO/terminal/gnome-terminal/uuids"
 	render "$REPO/src/gtk/apply-mode.sh" "$CONFIG/$NAME_LC/apply-mode.sh"
-	[ "$DRY_RUN" = 1 ] || sed -i -e "s|@GT_LIGHT@|$light|" -e "s|@GT_DARK@|$dark|" \
+	[ "$DRY_RUN" = 1 ] || sed -i -e "s|@GT_LIGHT@|$light|" -e "s|@GT_DARK@|$dark|" -e "s|@GT_AUTO@|$auto|" \
 		-e "s|@DOCK_FOCUS_LIGHT@|$(token_rgb "$REPO/src/accents/_$ACCENT-light.scss" focus)|" \
 		-e "s|@DOCK_FOCUS_DARK@|$(token_rgb "$REPO/src/accents/_$ACCENT-dark.scss" focus)|" \
 		-e "s|@DOCK_RUN_LIGHT@|$(token_rgb "$REPO/src/_tokens-light.scss" muted)|" \
@@ -275,7 +276,7 @@ install_editor_schemes() {
 render_accent_file
 
 if want terminal; then
-	skip font || { step "Font: $MONO"; ensure_font; }
+	skip font || { step "Font: $MONO + Nerd Font symbols"; ensure_font; ensure_symbols_font; }
 	skip ghostty || install_ghostty
 	skip gnome-terminal || install_gnome_terminal
 	skip starship || install_starship
@@ -296,6 +297,7 @@ if want shell; then
 fi
 
 want icons && install_icons
+want cursor && install_cursor
 want switcher && install_switcher
 
 step "Done."

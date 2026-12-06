@@ -71,6 +71,27 @@ render() {
 	info "wrote $dest"
 }
 
+# Nerd Font symbols (prompt chips) for terminals without built-in glyphs (Ghostty has them).
+ensure_symbols_font() {
+	local dest="$HOME/.local/share/fonts/SymbolsNerdFont" ver="3.4.0" tmp
+	if ! fc-list : family 2>/dev/null | grep -q '^Symbols Nerd Font'; then
+		has curl && has unzip || { warn "curl/unzip missing: install Symbols Nerd Font manually"; return 0; }
+		tmp="$(mktemp -d)"
+		info "downloading Symbols Nerd Font $ver (MIT)"
+		run curl -fsSL -o "$tmp/s.zip" "https://github.com/ryanoasis/nerd-fonts/releases/download/v$ver/NerdFontsSymbolsOnly.zip"
+		run unzip -qo "$tmp/s.zip" -d "$tmp/x"
+		track "$dest"
+		run mkdir -p "$dest"
+		run cp "$tmp"/x/SymbolsNerdFont*.ttf "$dest/"
+		[ -f "$tmp/x/LICENSE" ] && run cp "$tmp/x/LICENSE" "$dest/"
+		rm -rf -- "$tmp"
+	else
+		info "Symbols Nerd Font already installed"
+	fi
+	render "$REPO/terminal/fontconfig/symbols.conf" "$CONFIG/fontconfig/conf.d/50-$NAME_LC-symbols.conf"
+	run fc-cache -f >/dev/null 2>&1
+}
+
 # Copy a file or directory as-is (no placeholder filling), replacing what's there.
 copy() {
 	local src="$1" dest="$2"

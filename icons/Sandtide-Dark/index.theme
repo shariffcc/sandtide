@@ -1,8 +1,8 @@
 [Icon Theme]
 Name=Sandtide-Dark
-Comment=Sandtide dark icons. Folders and places; the rest comes from Yaru and Adwaita.
+Comment=Sandtide dark icons. Symbolic and missing icons come from Yaru and Adwaita.
 Inherits=Yaru,Adwaita,hicolor
-Directories=16/places,16/devices,16/mimetypes,24/places,24/devices,24/mimetypes,scalable/places,scalable/devices,scalable/mimetypes
+Directories=16/places,16/devices,16/mimetypes,16/apps,24/places,24/devices,24/mimetypes,24/apps,scalable/places,scalable/devices,scalable/mimetypes,scalable/apps
 
 [16/places]
 Size=16
@@ -23,6 +23,13 @@ Size=16
 MinSize=16
 MaxSize=20
 Context=MimeTypes
+Type=Scalable
+
+[16/apps]
+Size=16
+MinSize=16
+MaxSize=20
+Context=Applications
 Type=Scalable
 
 [24/places]
@@ -46,6 +53,13 @@ MaxSize=32
 Context=MimeTypes
 Type=Scalable
 
+[24/apps]
+Size=24
+MinSize=21
+MaxSize=32
+Context=Applications
+Type=Scalable
+
 [scalable/places]
 Size=64
 MinSize=33
@@ -65,4 +79,11 @@ Size=64
 MinSize=33
 MaxSize=512
 Context=MimeTypes
+Type=Scalable
+
+[scalable/apps]
+Size=64
+MinSize=33
+MaxSize=512
+Context=Applications
 Type=Scalable
