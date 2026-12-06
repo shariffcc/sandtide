@@ -17,13 +17,21 @@
       <default>true</default>
       <summary>Show the date line</summary>
     </key>
+    <key name="show-year" type="b">
+      <default>true</default>
+      <summary>Show the year in the date line</summary>
+    </key>
+    <key name="show-seconds" type="b">
+      <default>true</default>
+      <summary>Show seconds</summary>
+    </key>
     <key name="position" enum="org.gnome.shell.extensions.desktop-clock.Position">
       <default>'center'</default>
-      <summary>Where the clock sits on the primary monitor</summary>
+      <summary>Where the clock sits on each monitor</summary>
     </key>
     <key name="scale" type="d">
-      <range min="0.5" max="3.0"/>
-      <default>1.0</default>
+      <range min="0.3" max="3.0"/>
+      <default>0.45</default>
       <summary>Size scale</summary>
       <description>1.0 draws the time 96 pixels tall (before display scaling).</description>
     </key>

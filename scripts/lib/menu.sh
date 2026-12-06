@@ -28,7 +28,8 @@ MENU_ITEMS=(
 	"telegram|apps|Telegram themes (you apply them by hand)|on"
 	"vscode|apps|VS Code theme (replaces your current one)|off"
 	"wallpaper|wallpaper|Wallpaper (light + dark pair)|on"
-	"fonts|fonts|JetBrains Mono as the interface font|on"
+	"fonts|fonts|JetBrains Mono as the interface font, Hind Siliguri for Bangla|on"
+	"sound|sound|Sound theme (soft wood and paper sounds)|on"
 	"clock|clock|Desktop clock on the wallpaper (Shell extension)|on"
 	"switcher|switcher|Automatic light/dark switching|on"
 )

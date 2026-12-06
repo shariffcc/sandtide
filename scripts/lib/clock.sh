@@ -54,6 +54,6 @@ install_clock() {
 		run gsettings set org.gnome.shell disabled-extensions "$(_ext_list_edit "$cur" "$CLOCK_UUID" remove)"
 		info "removed $CLOCK_UUID from disabled-extensions" ;;
 	esac
-	info "Settings: gnome-extensions prefs $CLOCK_UUID (card, position, size, date)"
+	info "Settings: gnome-extensions prefs $CLOCK_UUID (card, position, size, date, year, seconds)"
 	say "    ${c_b}Log out and back in to see the clock.${c_0}"
 }

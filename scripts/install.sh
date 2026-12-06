@@ -4,14 +4,14 @@
 #   ./scripts/install.sh                     interactive menu: accent, what to change, wallpaper
 #   ./scripts/install.sh -y                  no menu: install the defaults (accent: current or cyan)
 #   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
-#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, clock, switcher)
+#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, sound, clock, switcher)
 #   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
 #                                            neofetch extras | editor | dock |
 #                                            vscode firefox chrome qt telegram flatpak)
 #   ./scripts/install.sh --with vscode       also install opt-in parts (vscode: replaces your VS Code theme)
 #   ./scripts/install.sh --dry-run           show what would change
 #
-# Components (default: all available): terminal gtk shell icons cursor apps wallpaper fonts clock switcher
+# Components (default: all available): terminal gtk shell icons cursor apps wallpaper fonts sound clock switcher
 # Undo everything with ./scripts/uninstall.sh
 
 # shellcheck source=lib/common.sh
@@ -26,13 +26,13 @@
 . "$(dirname "$0")/lib/clock.sh"
 # shellcheck source=lib/menu.sh
 . "$(dirname "$0")/lib/menu.sh"
-# App themes (Phase 6): one lib per app, each defines install_<app>
+# App themes: one lib per app, each defines install_<app>
 for _lib in "$(dirname "$0")"/lib/apps-*.sh; do
 	# shellcheck source=/dev/null
 	[ -f "$_lib" ] && . "$_lib"
 done
 
-COMPONENTS_ALL="terminal gtk shell icons cursor apps wallpaper fonts clock switcher"
+COMPONENTS_ALL="terminal gtk shell icons cursor apps wallpaper fonts sound clock switcher"
 ONLY=""
 SKIP=""
 WITH=""
@@ -66,9 +66,18 @@ current_accent="cyan"
 [ -r "$ACCENT_FILE" ] && current_accent="$(sed -n 's/^SD_ACCENT=//p' "$ACCENT_FILE")"
 # Saved choices from the last menu / -y run (see README "Changing settings later")
 SETTINGS_FILE="$CONFIG/$NAME_LC/config"
-SD_COMPONENTS="" SD_SKIP="" SD_WITH="" SD_WALLPAPER="" SD_UI_FONT_SIZE="" SD_MONO_FONT_SIZE=""
+SD_COMPONENTS="" SD_SKIP="" SD_WITH="" SD_WALLPAPER="" SD_UI_FONT_SIZE="" SD_MONO_FONT_SIZE="" SD_BANGLA_FONT=""
+SD_BANGLA_SERIF_FONT="" SD_KNOWN=""
 # shellcheck source=/dev/null
 [ -r "$SETTINGS_FILE" ] && . "$SETTINGS_FILE"
+# Components added since the settings were saved are on by default (configs from before SD_KNOWN
+# existed knew this list).
+if [ -n "$SD_COMPONENTS" ]; then
+	_known="${SD_KNOWN:-terminal,gtk,shell,icons,cursor,apps,wallpaper,fonts,clock,switcher}"
+	for _c in $COMPONENTS_ALL; do
+		[[ ",$_known," == *",$_c,"* ]] || SD_COMPONENTS+=",$_c"
+	done
+fi
 [ -n "${SD_ACCENT:-}" ] && current_accent="$SD_ACCENT"
 SAVE_SETTINGS=0
 # No options on a terminal (or --menu): let the user pick everything in a menu
@@ -233,7 +242,7 @@ install_gtk() {
 	copy "$REPO/themes/gtk4/$NAME_LC-dark.css" "$g4/$NAME_LC-dark.css"
 	copy "$REPO/themes/gtk4/$NAME_LC-$mode.css" "$g4/gtk.css"
 
-	# Switch helper (the Phase 4 auto-switcher calls the same script)
+	# Switch helper (the automatic switcher calls the same script)
 	local light dark auto
 	# shellcheck source=/dev/null
 	. "$REPO/terminal/gnome-terminal/uuids"
@@ -330,6 +339,9 @@ SD_WITH=$WITH                  # opt-in parts (vscode)
 SD_WALLPAPER=$WALLPAPER        # $MENU_WALLPAPERS
 SD_UI_FONT_SIZE=${SD_UI_FONT_SIZE:-10}
 SD_MONO_FONT_SIZE=${SD_MONO_FONT_SIZE:-11}
+SD_BANGLA_FONT="${SD_BANGLA_FONT:-Hind Siliguri}"   # Hind Siliguri is downloaded; any other installed Bangla font works too
+SD_BANGLA_SERIF_FONT="${SD_BANGLA_SERIF_FONT:-Noto Serif Bengali}"
+SD_KNOWN=$(tr ' ' ',' <<<"$COMPONENTS_ALL")   # components this version knew (newer ones start ticked)
 CONF
 	info "saved your choices to $SETTINGS_FILE"
 }
@@ -370,6 +382,7 @@ if want apps; then
 fi
 want wallpaper && install_wallpaper
 want fonts && install_fonts
+want sound && install_sound
 want clock && install_clock
 want switcher && install_switcher
 

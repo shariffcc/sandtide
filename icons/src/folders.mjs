@@ -1,6 +1,5 @@
 // Folder + place icon generator. Pure functions -> SVG strings.
-// Used by preview/index.html now and by the icon render script in Phase 5,
-// so what you pick in the preview is exactly what gets rendered.
+// Used by the icon render script and the README image generator.
 //
 // t    = token object for one mode (src/tokens.json .light or .dark)
 // opts = { style: 'tab'|'tile'|'branch', outline: token name, pop: token name, dark: bool }
@@ -171,7 +170,23 @@ export function folderSVG(place, t, opts = {}) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${body}</svg>`;
 }
 
-// Activities / distributor logo: the site's git-branch S mark, flat.
+// The Sandtide logo: a round tide. A circle split by a wave, accent water over sand, with a
+// sand sun on top; ink outline (muted in dark mode, like every Sandtide outline).
+let logoN = 0; // unique clip ids, so several logos can sit in one SVG document
 export function logoSVG(t, size = 64) {
+	const dark = luminance(t.paper) < 0.2;
+	const ink = dark ? t.muted : t['brand-ink'];
+	const id = `sdlogo${++logoN}`;
+	// a smooth wave across the circle: alternating quadratic bumps
+	const wave = (y, amp, step) => {
+		let d = `M0 ${y}`;
+		for (let x = 0, i = 0; x < 120; x += step, i++) d += ` Q${x + step / 2} ${y + (i % 2 ? amp : -amp)} ${x + step} ${y}`;
+		return `${d} V120 H0Z`;
+	};
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${size}" height="${size}"><defs><clipPath id="${id}"><circle cx="60" cy="60" r="52"/></clipPath></defs><circle cx="60" cy="60" r="52" fill="${t.sheet}"/><g clip-path="url(#${id})" stroke="${ink}" stroke-width="4.5" stroke-linejoin="round"><path d="${wave(58, 8, 26)}" fill="${t.brand}"/><path d="${wave(82, 6, 30)}" fill="${t.sun}"/></g><circle cx="60" cy="31" r="10" fill="${t.sun}" stroke="${ink}" stroke-width="4.5"/><circle cx="60" cy="60" r="52" fill="none" stroke="${ink}" stroke-width="5"/></svg>`;
+}
+
+// The shariff.cc mark (the site's git-branch S), used only next to the website link in the docs.
+export function siteLogoSVG(t, size = 64) {
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${size}" height="${size}"><rect x="4" y="4" width="112" height="112" rx="24" fill="${t.brand}" stroke="${t['brand-ink']}" stroke-width="4"/><path d="M84 30 H52 a16 16 0 0 0 0 32 H76 a16 16 0 0 1 0 32 H40" fill="none" stroke="${t['brand-ink']}" stroke-width="9" stroke-linecap="round"/><g fill="${t['brand-node']}" stroke="${t['brand-ink']}" stroke-width="4.5"><circle cx="84" cy="30" r="8.5"/><circle cx="64" cy="62" r="8.5"/><circle cx="40" cy="94" r="8.5"/></g></svg>`;
 }

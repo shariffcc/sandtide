@@ -1,9 +1,9 @@
 {
   "uuid": "desktop-clock@sandtide",
   "name": "Sandtide Desktop Clock",
-  "description": "A digital clock and date drawn on the wallpaper, below your windows, in the Sandtide style. Follows the 12h/24h setting and Light/Dark mode. Shows on the primary monitor.",
+  "description": "A digital clock and the date drawn on the wallpaper of every monitor, below your windows, in the Sandtide style. Follows the 12h/24h setting and Light/Dark mode.",
   "shell-version": ["46", "47"],
   "settings-schema": "org.gnome.shell.extensions.desktop-clock",
-  "url": "https://shariff.cc",
-  "version": 1
+  "url": "https://github.com/shariffcc/sandtide",
+  "version": 2
 }

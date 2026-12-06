@@ -9,6 +9,6 @@ backup/
 node_modules/
 *.vsix
 
-# personal build spec (machine-specific paths/apps)
-PROMPT.md
 __pycache__/
+# local Claude Code settings (never commit)
+.claude/

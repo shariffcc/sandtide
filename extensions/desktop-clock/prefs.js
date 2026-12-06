@@ -30,6 +30,8 @@ export default class DesktopClockPrefs extends ExtensionPreferences {
         };
         switchRow('show-card', _('Card behind the clock'));
         switchRow('show-date', _('Show the date'));
+        switchRow('show-year', _('Show the year'));
+        switchRow('show-seconds', _('Show seconds'));
 
         const posRow = new Adw.ComboRow({
             title: _('Position'),
@@ -49,7 +51,7 @@ export default class DesktopClockPrefs extends ExtensionPreferences {
             title: _('Size'),
             subtitle: _('1.0 = 96 px tall time'),
             digits: 2,
-            adjustment: new Gtk.Adjustment({lower: 0.5, upper: 3.0, step_increment: 0.05, page_increment: 0.25}),
+            adjustment: new Gtk.Adjustment({lower: 0.3, upper: 3.0, step_increment: 0.05, page_increment: 0.25}),
         });
         settings.bind('scale', scaleRow, 'value', Gio.SettingsBindFlags.DEFAULT);
         group.add(scaleRow);
