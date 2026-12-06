@@ -173,41 +173,6 @@ def stack(p, t):
 	return g
 
 
-# ---- Terminal: a terminal window and an editor card -----------------------------------
-
-def terminal(p, t):
-	"""A terminal window in the theme (pills, prompt chip, colored output bars) and an editor behind."""
-	ansi = [c['hex'] for c in T['ansi']['dark' if p.dark else 'light']['colors']]
-	g = ''
-
-	def window(x, y, w, h, title_fill):
-		out = p.rect(x, y, w, h, 34, t['sheet'])
-		out += f'<path d="M{(x + 2) * K:.1f} {(y + 84) * K:.1f}H{(x + w - 2) * K:.1f}" stroke="{p.ink}" stroke-width="{OW:.1f}"/>'
-		for i, col in enumerate((t['sun'], t['m2'], t['pill-close'])):
-			out += p.rect(x + 34 + i * 70, y + 32, 50, 24, 12, col)
-		return out
-
-	def bar(x, y, w, col, h=26):
-		return f'<rect x="{x * K:.1f}" y="{y * K:.1f}" width="{w * K:.1f}" height="{h * K:.1f}" rx="{h / 2 * K:.1f}" fill="{col}"/>'
-
-	# editor behind, offset up-right
-	g += window(1700, 330, 1600, 1000, t['card'])
-	for i, (ind, w, col) in enumerate([(0, 380, ansi[5]), (60, 620, ansi[4]), (120, 300, ansi[2]), (120, 520, ansi[6]),
-		(60, 200, ansi[5]), (0, 120, ansi[8])]):
-		g += bar(1780 + ind, 470 + i * 70, w, col)
-	# terminal in front
-	tx, ty = 640, 820
-	g += window(tx, ty, 1900, 1040, t['card'])
-	lines = [[(260, t['c1']), (300, ansi[2])], [(520, ansi[8])], [(420, ansi[4]), (260, ansi[3])], [(640, ansi[8])],
-		[(260, t['c1']), (180, ansi[6]), (340, ansi[1])], [(480, ansi[2])], [(260, t['c1']), (40, t['brand'])]]
-	for i, segs in enumerate(lines):
-		x = tx + 70
-		for w, col in segs:
-			g += bar(x, ty + 150 + i * 110, w, col, 36 if col == t['c1'] else 28)
-			x += w + 30
-	return g
-
-
 # ---- Galaxy: stars, a ringed planet, a crescent moon ----------------------------------
 
 def galaxy(p, t):
@@ -265,13 +230,7 @@ def galaxy(p, t):
 	return g
 
 
-def minimal(p, t):
-	"""Just paper and grid, with a small chip in the corner: room for the desktop clock."""
-	return p.rect(3440, 1900, 240, 96, 48, t['c1']) + p.disc(3492, 1948, 22, t['c2'])
-
-
-DESIGNS = {'tide': ('Tide', tide), 'stack': ('Stack', stack), 'galaxy': ('Galaxy', galaxy), 'terminal': ('Terminal', terminal),
-	'minimal': ('Minimal', minimal)}
+DESIGNS = {'tide': ('Tide', tide), 'stack': ('Stack', stack), 'galaxy': ('Galaxy', galaxy)}
 
 
 def render(svg, path):

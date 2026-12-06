@@ -11,3 +11,4 @@ node_modules/
 
 # personal build spec (machine-specific paths/apps)
 PROMPT.md
+__pycache__/

@@ -35,7 +35,7 @@ MENU_ITEMS=(
 # menu id -> install.sh --skip part name (where they differ)
 menu_part() { case "$1" in shellrc) echo shell ;; gshell) echo "" ;; *) echo "$1" ;; esac; }
 
-MENU_WALLPAPERS="tide stack galaxy terminal minimal"
+MENU_WALLPAPERS="tide stack galaxy"
 
 # Default tick for an item: the saved choice from the last run if there is one, else the item's default.
 menu_default() {

@@ -9,7 +9,7 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 - pastel tile colors
 - JetBrains Mono
 
-> **Status: work in progress.** The terminal, GTK, Shell, icons, cursor, app themes and the light/dark switcher can be installed today. The table below shows what's done.
+> **Status: work in progress.** Everything in the table marked done can be installed today. The login screen and boot splash are still to come.
 
 ## What it covers
 
@@ -20,13 +20,13 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 | htop colors (the switcher flips its scheme: its default puts black text on cyan, which fails in light mode) | ✅ done |
 | GTK3 and GTK4/libadwaita apps, Text Editor and gedit color schemes | ✅ done |
 | GNOME Shell (top bar, quick settings, notifications, overview) and the aztaskbar dock (needs the User Themes extension) | ✅ done |
-| Automatic light/dark switching for GTK3, GTK4, Shell, terminal, editors and htop | ✅ done |
+| Automatic light/dark switching for GTK3, GTK4, Shell, icons, cursor, terminal, editors, KDE apps, wallpaper and htop | ✅ done |
 | Icons: folders, places, ~500 app names, ~110 file types (rest inherit Yaru/Adwaita) | ✅ done |
 | Cursor (light + dark, follows the mode) | ✅ done |
 | Apps: VS Code, Firefox, Chrome, KDE/Qt (color schemes + Kvantum), Telegram, Flatpak GTK sharing | ✅ done (see [App themes](#app-themes)) |
-| Wallpapers (Tide, Stack, Galaxy, Terminal, Minimal; light + dark pairs that switch with the mode) and JetBrains Mono fonts | ✅ done |
+| Wallpapers (Tide, Stack, Galaxy; light + dark pairs that switch with the mode) and JetBrains Mono fonts | ✅ done |
 | Desktop clock on the wallpaper (small Shell extension: live time + date, follows light/dark) | ✅ done |
-| Login screen, boot splash | planned, opt-in |
+| Login screen (GDM), boot splash (Plymouth), GRUB | planned, opt-in (needs sudo) |
 
 **Target:** Ubuntu 24.04 LTS, GNOME 46, Wayland. Other GNOME 46+ distros will probably work too, but they are untested.
 
@@ -40,9 +40,14 @@ git clone https://github.com/<you>/sandtide && cd sandtide
 `./install.sh` opens a menu in the terminal:
 1. **Accent color**: `cyan` (default) · `violet` · `orange` · `mint` · `slate` · `sun` · `rose` · `peri`. Each one is built from the site's tile colors and checked for contrast in both modes.
 2. **What to change**: a checklist of every part (terminal colors, GTK, Shell, icons, cursor, each app, wallpaper, fonts, clock, light/dark switching). Untick anything you want left as it is. VS Code is off by default because it replaces your VS Code theme.
-3. **Wallpaper**: `tide` · `stack` (dev-tool stickers) · `galaxy` · `terminal` · `minimal`. Each has a light and a dark version that switch with the mode. All of them show up in Settings → Appearance.
+3. **Wallpaper**: `tide` (sea, sand and sun) · `stack` (dev-tool stickers) · `galaxy` (stars, moon, ringed planet). Each has a light and a dark version that switch with the mode. All of them show up in Settings → Appearance.
 
 Your choices are saved, and `./uninstall.sh` restores everything exactly as it was.
+
+**No sudo needed.** Everything installs for your user only. It needs `node`, `python3-gi` and `whiptail` (Ubuntu has the last two already), plus `sassc` for the GTK part: `sudo apt install nodejs sassc`. A part whose tool is missing is skipped with a note. The installer:
+- backs up every file before its first change, to `~/.local/state/sandtide/backup/`
+- keeps a log of every change, so `uninstall.sh` can undo it
+- adds only small marked blocks to `~/.zshrc`, `~/.bashrc` and the Ghostty config, and never rewrites them
 
 Without the menu:
 ```sh
@@ -75,11 +80,6 @@ nano ~/.config/sandtide/config    # SD_ACCENT, SD_COMPONENTS, SD_SKIP, SD_WITH, 
 | Apply light/dark by hand | `~/.config/sandtide/apply-mode.sh` |
 | Turn automatic switching off | `systemctl --user disable --now sandtide-mode.service` |
 
-No sudo needed. The GTK part needs `sassc` (`sudo apt install sassc`); without it the installer skips that part. The installer:
-- backs up every file before its first change, to `~/.local/state/sandtide/backup/`
-- keeps a log of every change, so `uninstall.sh` can undo it
-- adds only small marked blocks to `~/.zshrc`, `~/.bashrc` and the Ghostty config, and never rewrites them
-
 ### Light/dark switching
 
 The `switcher` component adds a small systemd user service (`sandtide-mode.service`). It watches GNOME's Light/Dark setting and switches:
@@ -89,7 +89,9 @@ The `switcher` component adds a small systemd user service (`sandtide-mode.servi
 - the GNOME Terminal profile, the gedit color scheme and htop's color scheme
 - KDE/Qt colors in `~/.config/kdeglobals`
 
-Ghostty and Text Editor follow the setting on their own. GTK3 apps change straight away. **Open GTK4/libadwaita apps (Files, Settings, Text Editor) keep their old colors until you restart them.** GTK 4.14 reads `gtk.css` only at startup. To apply by hand: `~/.config/sandtide/apply-mode.sh`.
+GNOME itself swaps the wallpaper pair, and the desktop clock follows the setting live.
+
+Ghostty, Text Editor, Firefox and the desktop clock follow the setting on their own. GTK3 apps change straight away. **Open GTK4/libadwaita apps (Files, Settings, Text Editor) keep their old colors until you restart them.** GTK 4.14 reads `gtk.css` only at startup. To apply by hand: `~/.config/sandtide/apply-mode.sh`.
 
 The prompt chips use Nerd Font glyphs. Ghostty has them built in. In other terminals, install any Nerd Font for the glyphs.
 
@@ -126,7 +128,11 @@ node scripts/gen-editor.mjs      # Text Editor / gedit schemes
 ./scripts/build.sh --all         # check that every accent compiles
 ```
 
-Never hand-edit hex values. Change the source or the derivation rules in `scripts/sync-tokens.mjs`.
+Everything else (icons, cursor, wallpapers, app themes, the clock's stylesheet) is rendered from `src/tokens.json` at install time, by `icons/src/render.mjs`, `cursor/src/build.py`, `wallpapers/src/render.py` and `scripts/gen-*.mjs`.
+
+Never hand-edit hex values. Change the source or the derivation rules in `scripts/sync-tokens.mjs`. Two rules there are deliberate design choices:
+- the site's pink `--rose` is shifted toward red, so the theme has no pink
+- the site's dark `--sun` (a muddy olive) is replaced with a pale sand; icons and cursors draw dark ink on fills that light
 
 ### App themes
 
@@ -158,7 +164,8 @@ The `apps` component (skip any part with `--skip vscode,firefox,chrome,qt,telegr
 ## Credits and license
 
 - The GTK3 theme is based on [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) v5.3 (LGPL-2.1). It is vendored unchanged in `src/gtk3/adw-gtk3/`; `src/gtk3/adw-gtk3/NOTICE` lists what Sandtide changes at build time.
-- [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL-1.1) is downloaded by the installer, not bundled.
+- The GNOME Shell theme is built from gnome-shell-sass of [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) 46.0 (GPL-2.0-or-later), vendored unchanged in `src/shell/gnome-shell-sass/`.
+- [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (OFL-1.1) and the [Nerd Fonts](https://www.nerdfonts.com/) symbols font (MIT) are downloaded by the installer, not bundled.
+- App icons and the Stack wallpaper use simplified marks drawn in Sandtide's own style. They are not the projects' official logos; the names and trademarks belong to their owners.
 
 Sandtide is licensed under the [GPL-3.0-or-later](LICENSE). © Shariff
-# sandtide
