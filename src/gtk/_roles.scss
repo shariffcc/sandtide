@@ -41,7 +41,7 @@ $st-onstatus: $paper;
 // Titlebar pills
 $st-pill-minimize: $sun;
 $st-pill-maximize: $m2;
-$st-pill-close: $rose;
+$st-pill-close: $pill-close; // derived pastel red (sync-tokens)
 
 // Radius
 $st-radius: $radius;

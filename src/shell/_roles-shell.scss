@@ -1,0 +1,61 @@
+// Sandtide values for GNOME Shell 46's color and radius variables.
+// Imported after src/gtk/_roles.scss and BEFORE the upstream partials; defaults.patch
+// makes the upstream assignments `!default`, so these win and the upstream derived
+// colors (hover, checked, insensitive, ...) are computed from them.
+// Every value is a token or a role: never a hex literal.
+
+// Overview, lock screen and other "system" surfaces stay dark in both modes, like
+// upstream: the darker of ink/paper as the base, the lighter one as text.
+$st-sys-base: if($is-dark, $paper, $ink);
+$st-sys-fg: if($is-dark, $ink, $paper);
+
+$base_color: $st-window;
+$bg_color: $st-popover;
+$fg_color: $st-fg;
+
+// OSDs, the alt-tab switcher and the on-screen keyboard follow the mode (upstream: always dark)
+$osd_bg_color: $st-popover;
+$osd_fg_color: $st-fg;
+$osd_borders_color: $st-rule;
+$osd_outer_borders_color: $st-outline;
+
+$system_base_color: $st-sys-base;
+$system_fg_color: $st-sys-fg;
+
+// Top bar: the site's translucent glass, so blur-my-shell shows through
+$panel_bg_color: $glass;
+$panel_fg_color: $st-fg;
+
+$card_bg_color: $st-card;
+$card_shadow_color: transparent; // replaced by the outline + pop shadow in _sandtide.scss
+$card_shadow_border_color: transparent;
+
+$borders_color: $st-rule;
+$outer_borders_color: $st-outline;
+
+$selected_bg_color: $st-accent;
+$selected_fg_color: $st-onaccent;
+$link_color: $st-accent;
+
+$destructive_bg_color: $st-error;
+$destructive_fg_color: $st-onstatus;
+$destructive_color: $st-error;
+$success_bg_color: $st-success;
+$success_fg_color: $st-onstatus;
+$success_color: $st-success;
+$warning_bg_color: $st-warning;
+$warning_fg_color: $st-onstatus;
+$warning_color: $st-warning;
+$error_bg_color: $st-error;
+$error_fg_color: $st-onstatus;
+$error_color: $st-error;
+
+// No soft blurred shadows: the design uses one hard offset shadow (added per widget)
+$shadow_color: transparent;
+$text_shadow_color: transparent;
+
+$focus_color: $st-focus;
+$focus_border_color: $st-focus;
+
+$base_border_radius: $st-radius-sm;
+$modal_radius: $st-radius;

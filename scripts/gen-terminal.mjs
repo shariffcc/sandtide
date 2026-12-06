@@ -60,8 +60,9 @@ font-family = ""
 font-family = @MONO@
 font-feature = calt
 
-# Titlebar and tabs use the terminal colors, so the window reads as one sheet of paper.
-window-theme = ghostty
+# Titlebar follows GNOME Light/Dark and the Sandtide GTK theme. (`ghostty` here made the
+# window pick light/dark from its own background, so the light/dark theme pair stopped switching.)
+window-theme = system
 window-padding-x = 14
 window-padding-y = 10
 window-padding-balance = true

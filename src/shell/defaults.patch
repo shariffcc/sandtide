@@ -1,0 +1,191 @@
+--- a/_colors.scss
++++ b/_colors.scss
+@@ -8,26 +8,26 @@
+ 
+ 
+ // global colors
+-$base_color: if($variant == 'light', $light_1, $_base_color_dark);
+-$bg_color: if($variant == 'light', $_base_color_light, lighten($base_color, 5%));
+-$fg_color: if($variant == 'light', $_base_color_dark, $light_1);
++$base_color: if($variant == 'light', $light_1, $_base_color_dark) !default;
++$bg_color: if($variant == 'light', $_base_color_light, lighten($base_color, 5%)) !default;
++$fg_color: if($variant == 'light', $_base_color_dark, $light_1) !default;
+ 
+ // OSD elements
+-$osd_fg_color: $light_1;
+-$osd_bg_color: lighten($_base_color_dark, 5%);
++$osd_fg_color: $light_1 !default;
++$osd_bg_color: lighten($_base_color_dark, 5%) !default;
+ 
+ // system elements (e.g. the overview) that are always dark
+-$system_base_color: $_base_color_dark;
+-$system_fg_color: $_base_color_light;
++$system_base_color: $_base_color_dark !default;
++$system_fg_color: $_base_color_light !default;
+ 
+ // panel colors
+-$panel_bg_color: if($variant == 'light', $_base_color_light, $dark_5);
+-$panel_fg_color: if($variant == 'light', $_base_color_dark, $light_1);
++$panel_bg_color: if($variant == 'light', $_base_color_light, $dark_5) !default;
++$panel_fg_color: if($variant == 'light', $_base_color_dark, $light_1) !default;
+ 
+ // card elements
+-$card_bg_color: if($variant == 'light', $light_1, lighten($bg_color, 7%));
+-$card_shadow_color: if($variant == 'light', transparentize($dark_5, .97), transparent);
+-$card_shadow_border_color: if($variant == 'light', transparentize($dark_5, .91), transparent);
++$card_bg_color: if($variant == 'light', $light_1, lighten($bg_color, 7%)) !default;
++$card_shadow_color: if($variant == 'light', transparentize($dark_5, .97), transparent) !default;
++$card_shadow_border_color: if($variant == 'light', transparentize($dark_5, .91), transparent) !default;
+ 
+ //
+ // Derived Colors
+@@ -35,35 +35,35 @@
+ // colors based on the global defines above
+ 
+ // borders
+-$borders_color: transparentize($fg_color, $border_opacity);
+-$outer_borders_color: if($variant == 'light', darken($bg_color, 7%), lighten($bg_color, 5%));
++$borders_color: transparentize($fg_color, $border_opacity) !default;
++$outer_borders_color: if($variant == 'light', darken($bg_color, 7%), lighten($bg_color, 5%)) !default;
+ 
+ // osd colors
+-$osd_borders_color: transparentize($osd_fg_color, 0.9);
+-$osd_outer_borders_color: transparentize($osd_fg_color, 0.98);
++$osd_borders_color: transparentize($osd_fg_color, 0.9) !default;
++$osd_outer_borders_color: transparentize($osd_fg_color, 0.98) !default;
+ 
+ // system colors
+-$system_bg_color: lighten($system_base_color, 5%);
+-$system_borders_color: transparentize($system_fg_color, .9);
+-$system_insensitive_fg_color: mix($system_fg_color, $system_bg_color, 50%);
+-$system_overlay_bg_color: mix($system_base_color, $system_fg_color, 90%); // for non-transparent items, e.g. dash
++$system_bg_color: lighten($system_base_color, 5%) !default;
++$system_borders_color: transparentize($system_fg_color, .9) !default;
++$system_insensitive_fg_color: mix($system_fg_color, $system_bg_color, 50%) !default;
++$system_overlay_bg_color: mix($system_base_color, $system_fg_color, 90%) !default; // for non-transparent items, e.g. dash
+ 
+ // insensitive state
+-$insensitive_fg_color: if($variant == 'light', mix($fg_color, $bg_color, 60%),  mix($fg_color, $bg_color, 50%));
+-$insensitive_bg_color: mix($bg_color, $base_color, 60%);
+-$insensitive_borders_color: mix($borders_color, $base_color, 60%);
++$insensitive_fg_color: if($variant == 'light', mix($fg_color, $bg_color, 60%),  mix($fg_color, $bg_color, 50%)) !default;
++$insensitive_bg_color: mix($bg_color, $base_color, 60%) !default;
++$insensitive_borders_color: mix($borders_color, $base_color, 60%) !default;
+ 
+ // checked state
+-$checked_bg_color: if($variant=='light', darken($bg_color, 7%), lighten($bg_color, 7%));
+-$checked_fg_color: if($variant=='light', darken($fg_color, 7%), lighten($fg_color, 7%));
++$checked_bg_color: if($variant=='light', darken($bg_color, 7%), lighten($bg_color, 7%)) !default;
++$checked_fg_color: if($variant=='light', darken($fg_color, 7%), lighten($fg_color, 7%)) !default;
+ 
+ // hover state
+-$hover_bg_color: if($variant=='light', darken($bg_color,9%), lighten($bg_color, 10%));
+-$hover_fg_color: if($variant=='light', darken($fg_color,9%), lighten($fg_color, 10%));
++$hover_bg_color: if($variant=='light', darken($bg_color,9%), lighten($bg_color, 10%)) !default;
++$hover_fg_color: if($variant=='light', darken($fg_color,9%), lighten($fg_color, 10%)) !default;
+ 
+ // active state
+-$active_bg_color: if($variant=='light', darken($bg_color, 11%), lighten($bg_color, 12%));
+-$active_fg_color: if($variant=='light', darken($fg_color, 11%), lighten($fg_color, 12%));
++$active_bg_color: if($variant=='light', darken($bg_color, 11%), lighten($bg_color, 12%)) !default;
++$active_fg_color: if($variant=='light', darken($fg_color, 11%), lighten($fg_color, 12%)) !default;
+ 
+ // selection colors
+-$selected_borders_color: if($variant== 'light', darken($selected_bg_color, 15%), lighten($selected_bg_color, 15%));
+\ No newline at end of file
++$selected_borders_color: if($variant== 'light', darken($selected_bg_color, 15%), lighten($selected_bg_color, 15%)) !default;
+\ No newline at end of file
+--- a/_common.scss
++++ b/_common.scss
+@@ -30,14 +30,14 @@
+ $base_font_size: 11pt;      // font size
+ $base_padding: 6px;         // internal padding of elements
+ $base_margin: 4px;          // margin between elements
+-$base_border_radius: 8px;   // radii on all elements
++$base_border_radius: 8px !default;   // radii on all elements
+ 
+ // Radius used to make sure elements that have rounded corners stay as such.
+ // This is a workaround for 50% not working.
+ $forced_circular_radius: 999px;
+ 
+ // radii of things that display over other things, e.g. popovers
+-$modal_radius: $base_border_radius * 2;
++$modal_radius: $base_border_radius * 2 !default;
+ 
+ // Chroma key to flag when a background-color is always occluded, not visible.
+ // This allows any box-shadow behind it to be rendered more efficiently by
+--- a/_default-colors.scss
++++ b/_default-colors.scss
+@@ -1,46 +1,46 @@
+ // Named Colors
+ 
+ // base colors
+-$_base_color_dark: desaturate($dark_4, 100%);
+-$_base_color_light: desaturate($light_2, 100%);
++$_base_color_dark: desaturate($dark_4, 100%) !default;
++$_base_color_light: desaturate($light_2, 100%) !default;
+ 
+ // colors for destructive elements
+-$destructive_bg_color: if($variant == 'light', $red_3, $red_4);
+-$destructive_fg_color: $light_1;
+-$destructive_color: $destructive_bg_color;
++$destructive_bg_color: if($variant == 'light', $red_3, $red_4) !default;
++$destructive_fg_color: $light_1 !default;
++$destructive_color: $destructive_bg_color !default;
+ 
+ // colors for levelbars, entries, labels and infobars
+-$success_bg_color: if($variant == 'light', $green_4, $green_5);
+-$success_fg_color: $light_1;
+-$success_color: $success_bg_color;
+-
+-$warning_bg_color: if($variant == 'light', $yellow_4, $yellow_3);
+-$warning_fg_color: transparentize(black, .2);
+-$warning_color: $warning_bg_color;
+-
+-$error_bg_color: if($variant == 'light', $red_3, $red_4);
+-$error_fg_color: $light_1;
+-$error_color: $error_bg_color;
++$success_bg_color: if($variant == 'light', $green_4, $green_5) !default;
++$success_fg_color: $light_1 !default;
++$success_color: $success_bg_color !default;
++
++$warning_bg_color: if($variant == 'light', $yellow_4, $yellow_3) !default;
++$warning_fg_color: transparentize(black, .2) !default;
++$warning_color: $warning_bg_color !default;
++
++$error_bg_color: if($variant == 'light', $red_3, $red_4) !default;
++$error_fg_color: $light_1 !default;
++$error_color: $error_bg_color !default;
+ 
+ // colors for selected or default elements
+-$selected_bg_color: if($variant == 'light', $blue_4, $blue_3);
+-$selected_fg_color: $light_1;
++$selected_bg_color: if($variant == 'light', $blue_4, $blue_3) !default;
++$selected_fg_color: $light_1 !default;
+ 
+ // link colors
+-$link_color: if($variant == 'light', $blue_4, $blue_2);
+-$link_visited_color: transparentize($link_color, .6);
++$link_color: if($variant == 'light', $blue_4, $blue_2) !default;
++$link_visited_color: transparentize($link_color, .6) !default;
+ 
+ // special cased widget definitions
+-$background_mix_factor: if($variant == 'light', 12%, 9%); // used to boost the color of backgrounds in different variants
+-$border_opacity: if($variant == 'light', .85, .9); // change the border opacity in different variants
++$background_mix_factor: if($variant == 'light', 12%, 9%) !default; // used to boost the color of backgrounds in different variants
++$border_opacity: if($variant == 'light', .85, .9) !default; // change the border opacity in different variants
+ 
+ // shadows
+-$shadow_color: if($variant == 'light', rgba(0,0,0,.05), rgba(0,0,0,0.2));
+-$text_shadow_color: if($variant == 'light', rgba(255,255,255,0.3), rgba(0,0,0,0.2));
++$shadow_color: if($variant == 'light', rgba(0,0,0,.05), rgba(0,0,0,0.2)) !default;
++$text_shadow_color: if($variant == 'light', rgba(255,255,255,0.3), rgba(0,0,0,0.2)) !default;
+ 
+ // focus colors
+-$focus_color: $selected_bg_color;
+-$focus_border_color: transparentize($focus_color, 0.5);
++$focus_color: $selected_bg_color !default;
++$focus_border_color: transparentize($focus_color, 0.5) !default;
+ 
+ // High Contrast overrides
+ @if $contrast == 'high' {

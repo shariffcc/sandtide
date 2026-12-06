@@ -17,10 +17,10 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 |---|---|
 | Design tokens, accent system, live preview page | ✅ done |
 | Terminal: Ghostty, GNOME Terminal, starship prompt, LS_COLORS, vim, neofetch, bat/fzf/btop/delta/eza | ✅ done |
-| htop colors (its default scheme puts black text on cyan, which fails in light mode, so the light/dark switcher will flip its scheme) | planned |
-| GTK3 and GTK4/libadwaita apps, Text Editor and gedit color schemes | ✅ done (light/dark switch is manual until the switcher lands) |
+| htop colors (the switcher flips its scheme: its default puts black text on cyan, which fails in light mode) | ✅ done |
+| GTK3 and GTK4/libadwaita apps, Text Editor and gedit color schemes | ✅ done |
 | GNOME Shell (top bar, quick settings, notifications, overview) and dock | planned |
-| Automatic light/dark switching for GTK3, Shell, icons, cursor and terminal | planned |
+| Automatic light/dark switching for GTK3, GTK4, Shell, terminal, editors and htop | ✅ done (icons and cursor follow in their phase) |
 | Icons (folders, places, mimetypes), cursor | planned |
 | VS Code, Chrome/Brave, Firefox, Qt/Kvantum, Telegram | planned |
 | Wallpapers, login screen, boot splash | planned, opt-in |
@@ -36,7 +36,7 @@ Pick one of 8 accents when you install. Each one is built from the site's tile c
 ```sh
 ./scripts/install.sh                       # interactive: asks for the accent
 ./scripts/install.sh --accent violet       # or set it directly; run again to change it
-./scripts/install.sh --only gtk            # install one component (terminal, gtk)
+./scripts/install.sh --only gtk            # install one component (terminal, gtk, switcher)
 ./scripts/install.sh --skip neofetch,vim   # leave parts out
 ./scripts/install.sh --dry-run             # show what would change
 ./scripts/uninstall.sh                     # restore everything exactly as it was
@@ -47,15 +47,14 @@ No sudo needed. The GTK part needs `sassc` (`sudo apt install sassc`); without i
 - keeps a log of every change, so `uninstall.sh` can undo it
 - adds only small marked blocks to `~/.zshrc`, `~/.bashrc` and the Ghostty config, and never rewrites them
 
-### Switching light and dark (for now)
+### Light/dark switching
 
-GTK 4.14 can't switch colors inside one `gtk.css`, so there is one file per mode. Until the automatic switcher is done, run this after you change Light/Dark in Settings, then restart open apps:
+The `switcher` component adds a small systemd user service (`sandtide-mode.service`). It watches GNOME's Light/Dark setting and switches:
+- the GTK3 theme and the GNOME Shell theme
+- the GTK4/libadwaita `gtk.css` (GTK 4.14 can't switch inside one file, so there is one file per mode)
+- the GNOME Terminal profile, the gedit color scheme and htop's color scheme
 
-```sh
-~/.config/sandtide/apply-mode.sh
-```
-
-It switches the GTK3 theme, the GTK4 `gtk.css` and the gedit color scheme. Text Editor picks the matching scheme by itself.
+Ghostty and Text Editor follow the setting on their own. GTK3 apps change straight away. **Open GTK4/libadwaita apps (Files, Settings, Text Editor) keep their old colors until you restart them.** GTK 4.14 reads `gtk.css` only at startup. To apply by hand: `~/.config/sandtide/apply-mode.sh`.
 
 The prompt chips use Nerd Font glyphs. Ghostty has them built in. In other terminals, install any Nerd Font for the glyphs.
 
@@ -101,7 +100,7 @@ Never hand-edit hex values. Change the source or the derivation rules in `script
 - Snap apps don't read themes from `~/.themes`.
 - Flatpak apps need an override. The installer will offer it.
 - GTK2 apps (for example GIMP 2.10) can't use the theme.
-- Open libadwaita apps keep their colors until they are restarted.
+- Open GTK4/libadwaita apps keep their colors until they are restarted (GTK 4.14 reads `gtk.css` only at startup).
 
 ## Credits and license
 

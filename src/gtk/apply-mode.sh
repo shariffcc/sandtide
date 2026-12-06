@@ -1,6 +1,7 @@
 #!/bin/sh
 # Apply the @NAME@ light or dark variant for GNOME's current Light/Dark setting:
-#   GTK3 theme, GTK4/libadwaita gtk.css, gedit color scheme.
+#   GTK3 theme, GTK4/libadwaita gtk.css, Shell theme, GNOME Terminal profile, htop,
+#   gedit color scheme.
 # Text Editor pairs light/dark schemes on its own. Open libadwaita apps need a restart.
 # Installed by install.sh; the auto-switcher runs it when the setting changes.
 # Each part is touched only while it is still set to @NAME@, so your own choices win.
@@ -24,6 +25,32 @@ css="$cfg/gtk-4.0/gtk.css"
 src="$cfg/gtk-4.0/@NAME_LC@-$mode.css"
 if [ -f "$src" ] && head -n 1 "$css" 2>/dev/null | grep -q '^/\* @NAME@ gtk4 '; then
 	cp "$src" "$css.tmp" && mv "$css.tmp" "$css"
+fi
+
+# GNOME Shell theme (User Themes extension)
+if gsettings list-schemas 2>/dev/null | grep -qx org.gnome.shell.extensions.user-theme; then
+	case "$(gsettings get org.gnome.shell.extensions.user-theme name)" in
+		"'@NAME@-"*) [ -d "$HOME/.themes/@NAME@-$Mode/gnome-shell" ] &&
+			gsettings set org.gnome.shell.extensions.user-theme name "@NAME@-$Mode" ;;
+	esac
+fi
+
+# GNOME Terminal default profile (only while it is one of ours)
+gt_light="@GT_LIGHT@" gt_dark="@GT_DARK@"
+if gsettings list-schemas 2>/dev/null | grep -qx org.gnome.Terminal.ProfilesList; then
+	case "$(gsettings get org.gnome.Terminal.ProfilesList default)" in
+		"'$gt_light'"|"'$gt_dark'")
+			[ "$mode" = dark ] && id="$gt_dark" || id="$gt_light"
+			gsettings set org.gnome.Terminal.ProfilesList default "$id" ;;
+	esac
+fi
+
+# htop: its default scheme puts black on cyan, unreadable on light paper.
+# 3 = "Light Terminal", 0 = default. Other schemes you picked are left alone.
+htoprc="$cfg/htop/htoprc"
+if [ -f "$htoprc" ] && grep -Eq '^color_scheme=(0|3)$' "$htoprc"; then
+	[ "$mode" = dark ] && n=0 || n=3
+	sed -i "s/^color_scheme=.*/color_scheme=$n/" "$htoprc"
 fi
 
 # gedit has no light/dark pairing

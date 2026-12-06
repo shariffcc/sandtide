@@ -3,9 +3,12 @@
 // GTK3 has no `transform`, so hover only grows the shadow.
 
 // ---------- buttons ----------
-button:not(.flat):not(.titlebutton):not(.link),
-headerbar button:not(.flat):not(.titlebutton),
-.titlebar button:not(.flat):not(.titlebutton) {
+// $raised is repeated on the exceptions below so they out-rank the main rule.
+$raised: ':not(.flat):not(.titlebutton):not(.link)';
+
+button#{$raised},
+headerbar button#{$raised},
+.titlebar button#{$raised} {
   border: $st-border-width solid $st-outline;
   box-shadow: $st-pop-shadow;
 
@@ -17,27 +20,32 @@ headerbar button:not(.flat):not(.titlebutton),
   &:backdrop:disabled { box-shadow: none; }
 }
 
-// Suggested / destructive keep their fill, with the same outline and shadow.
-button.suggested-action, button.destructive-action {
-  &:not(.flat) { border-color: $st-outline; }
+// Suggested / destructive: adw-gtk3 hard-codes white text (and mixes it into the fill),
+// which fails on the light dark-mode fills. Use the contrast-checked text colors.
+@each $type, $bg, $fg in (suggested-action, $st-accent, $st-onaccent),
+                         (destructive-action, $st-error, $st-onstatus) {
+  button.#{$type}#{$raised} {
+    &, &:backdrop { color: $fg; background-color: $bg; border-color: $st-outline; }
+    &:hover { color: $fg; background-color: gtkmix($fg, $bg, 8%); }
+    &:active, &:checked { color: $fg; background-color: gtkmix($fg, $bg, 18%); }
+    label, image { color: inherit; }
+  }
 }
 
-// Linked groups: one outline per button, no doubled shadows inside the group.
-.linked > button:not(.flat),
-.linked > combobox > box > button.combo,
-.linked.vertical > button:not(.flat),
-spinbutton button,
-combobox button.combo,
-.inline-toolbar button,
-.path-bar button,
-notebook > header button,
-scrollbar button,
-.sidebar button.flat,
-treeview button,
-popover.menu button,
-modelbutton {
-  box-shadow: none;
-  &:hover, &:backdrop { box-shadow: none; }
+// Linked groups and buttons inside other widgets: no per-button shadow.
+.linked > button#{$raised},
+.linked > combobox > box > button.combo#{$raised},
+combobox button.combo#{$raised},
+.inline-toolbar button#{$raised},
+.path-bar button#{$raised},
+notebook > header button#{$raised},
+treeview button#{$raised},
+popover.menu button#{$raised} {
+  &, &:hover, &:active, &:checked, &:backdrop { box-shadow: none; }
+}
+// Spin buttons' +/- are part of the entry: no outline either.
+spinbutton button#{$raised} {
+  &, &:hover, &:active, &:backdrop, &:disabled { box-shadow: none; border-style: none; }
 }
 
 // ---------- entries ----------
@@ -80,9 +88,11 @@ headerbar button.titlebutton:not(.appmenu),
   border: $st-border-width solid $st-outline;
   border-radius: 9999px;
   box-shadow: none;
-  color: transparent; // hide the symbolic glyph
   -gtk-icon-shadow: none;
   background-image: none;
+
+  // hide the glyph; negative margins stop the 16px icon from making the pill taller
+  image { opacity: 0; margin: -2px -1px; }
 
   &:hover { box-shadow: $st-pop-shadow; }
   &:active, &:hover:active { box-shadow: none; }

@@ -45,6 +45,9 @@ tac "$MANIFEST" | while read -r kind path extra; do
 		gitinclude)
 			run git config --global --fixed-value --unset-all include.path "$path" || true
 			info "removed git include $path" ;;
+		systemd)
+			run systemctl --user disable --now "$path" >/dev/null 2>&1 || true
+			info "stopped and disabled $path" ;;
 		gsetting)
 			# line: gsetting <schema> <key> <old value, may contain spaces>
 			key="${extra%% *}"; old="${extra#* }"
@@ -56,6 +59,7 @@ tac "$MANIFEST" | while read -r kind path extra; do
 done
 
 if [ "$DRY_RUN" != 1 ]; then
+	has systemctl && systemctl --user daemon-reload 2>/dev/null || true
 	rmdir --ignore-fail-on-non-empty "$CONFIG/$NAME_LC" 2>/dev/null || true
 	mv "$MANIFEST" "$MANIFEST.undone-$(date +%Y%m%d-%H%M%S)"
 	info "change log archived; backups kept in $BACKUP_DIR"

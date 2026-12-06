@@ -12,7 +12,11 @@
 @import 'gtk/named-colors';
 
 // ---------- buttons: outline + pop shadow, lift on hover, press on click ----------
-button:not(.flat):not(.link):not(.osd):not(.circular) {
+// $raised is repeated on every exception below so the exceptions out-rank the main
+// rule (each :not() adds specificity).
+$raised: ':not(.flat):not(.link):not(.osd):not(.circular)';
+
+button#{$raised} {
   border: $st-border-width solid $st-outline;
   border-radius: $st-radius-sm;
   box-shadow: $st-pop-shadow;
@@ -24,22 +28,36 @@ button:not(.flat):not(.link):not(.osd):not(.circular) {
   &:disabled { box-shadow: none; border-color: $st-rule; transform: none; }
 }
 
-// Inside groups and composite widgets: no per-button shadow or movement.
-.linked > button:not(.flat),
-.linked > menubutton > button,
-.linked > dropdown > button,
-splitbutton > button,
-splitbutton > menubutton > button,
-spinbutton > button,
-tabbar tab button,
-windowcontrols > button,
-searchbar button,
-calendar button {
-  &, &:hover, &:active { box-shadow: none; transform: none; }
-}
+// Groups: the group carries the shadow; buttons inside share borders and inner corners.
 .linked:not(.vertical), splitbutton {
   border-radius: $st-radius-sm;
   box-shadow: $st-pop-shadow;
+}
+.linked > button#{$raised},
+.linked > menubutton > button#{$raised},
+.linked > dropdown > button#{$raised},
+splitbutton > button#{$raised},
+splitbutton > menubutton > button#{$raised} {
+  &, &:hover, &:active, &:checked { box-shadow: none; transform: none; }
+}
+.linked:not(.vertical) > button#{$raised} {
+  &:not(:first-child) { border-left-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  &:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+}
+.linked.vertical > button#{$raised} {
+  &:not(:first-child) { border-top-width: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+  &:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
+splitbutton > button#{$raised} { border-right-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+splitbutton > menubutton > button#{$raised} { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+// Buttons that are part of another widget: no outline, shadow or movement.
+spinbutton > button#{$raised},
+tabbar tab button#{$raised},
+searchbar button#{$raised},
+calendar button#{$raised},
+windowcontrols > button#{$raised} {
+  &, &:hover, &:active, &:checked, &:disabled { border: none; box-shadow: none; transform: none; }
 }
 
 // ---------- entries ----------
@@ -74,8 +92,8 @@ label > selection {
 :focus-visible { outline-color: $st-focus; }
 
 // ---------- titlebar pills (the glyph image becomes the pill) ----------
-windowcontrols > button {
-  &, &:hover, &:active {
+windowcontrols > button#{$raised} {
+  &, &:hover, &:active, &:backdrop {
     background: none;
     border: none;
     box-shadow: none;

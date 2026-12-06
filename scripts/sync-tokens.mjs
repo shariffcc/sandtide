@@ -269,6 +269,16 @@ for (const [name, names] of Object.entries(ACCENT_FAMILIES)) {
 	accents[name] = { light: buildAccent(shape, light), dark: buildAccent(shape, dark) };
 }
 
+// ---------- titlebar pills ----------
+// Close pill: the site's --rose is pink next to sun/m2, so derive a pastel red. Hue is
+// halfway between --rose and --o3 (red), lightness a step under --o2, chroma 1.8x --m2
+// (so it sits with the green pill), reduced to fit sRGB if needed.
+for (const t of [light, dark]) {
+	const rose = hexToOklch(t.rose), o3 = hexToOklch(t.o3), o2 = hexToOklch(t.o2), m2 = hexToOklch(t.m2);
+	const hue = (rose.h + (((o3.h - rose.h + 540) % 360) - 180) / 2 + 360) % 360;
+	t['pill-close'] = oklchToHex({ l: o2.l - 0.04, c: m2.c * 1.8, h: hue });
+}
+
 // ---------- write ----------
 
 const write = (rel, text) => {

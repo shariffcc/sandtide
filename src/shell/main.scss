@@ -1,0 +1,19 @@
+// Sandtide GNOME Shell 46 theme: upstream gnome-shell-sass 46.0 (GPL-2.0-or-later, see
+// gnome-shell-sass/NOTICE) with Sandtide colors, radius and shadow.
+//
+// scripts/build.sh compiles an entry that sets $variant and imports
+// _tokens-<mode>.scss and accents/_<accent>-<mode>.scss before this file. The upstream
+// partials come from a patched temp copy on the load path (see defaults.patch).
+
+$contrast: 'normal';
+
+@import 'gtk/roles';
+@import 'shell/roles-shell';
+
+@import 'colors';
+@import 'drawing';
+@import 'common';
+@import 'widgets';
+
+@import 'shell/sandtide';
+@import 'shell/aztaskbar';

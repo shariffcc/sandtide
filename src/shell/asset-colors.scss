@@ -1,0 +1,19 @@
+// Prints the colors the shell SVG templates need, one `.name { color: X; }` per line
+// (sassc --style compact). build.sh reads them and fills @name@ in src/shell/assets/*.svg.
+// Entry order (from build.sh): $variant, tokens, accent, then this file.
+
+@import 'gtk/roles';
+
+$st-asset-colors: (
+  accent: $st-accent,
+  onaccent: $st-onaccent,
+  outline: $st-outline,
+  track: $st-rule,
+  knob: $st-view,
+  box: $st-card,
+  focus: $st-focus
+);
+
+@each $name, $value in $st-asset-colors {
+  .#{$name} { color: $value; }
+}

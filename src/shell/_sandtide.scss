@@ -1,0 +1,83 @@
+// Sandtide additions on top of the upstream GNOME Shell 46 stylesheet:
+// thin outline + hard pop shadow on floating surfaces, 14px corners, c1 text
+// selection, token-colored switches and checkboxes.
+
+%st-floating {
+  border: $st-border-width solid $st-outline;
+  box-shadow: $st-pop-shadow;
+}
+
+// ---------- popovers, quick settings, calendar ----------
+.popup-menu-content,
+.quick-settings {
+  @extend %st-floating;
+  border-radius: $st-radius;
+}
+
+// ---------- notifications (banners and the message list) ----------
+.message {
+  @extend %st-floating;
+  border-radius: $st-radius;
+}
+.notification-banner { box-shadow: $st-pop-shadow; border-radius: $st-radius; }
+
+// ---------- OSD, switchers, dialogs, folders, dash ----------
+.osd-window,
+.switcher-list,
+.workspace-switcher,
+.resize-popup,
+.osd-monitor-label,
+.modal-dialog,
+.app-folder-dialog {
+  @extend %st-floating;
+}
+.app-folder-dialog, .modal-dialog { border-radius: $st-radius; }
+
+#dash .dash-background {
+  @extend %st-floating;
+  border-radius: $st-radius;
+}
+
+// ---------- text selection ----------
+StEntry {
+  selection-background-color: $st-selection;
+  selected-color: $st-onselection;
+}
+
+// ---------- switches and checkboxes (SVGs generated from tokens by build.sh) ----------
+.toggle-switch {
+  background-image: url("assets/toggle-off.svg");
+  &:checked { background-image: url("assets/toggle-on.svg"); }
+}
+.check-box {
+  StBin { background-image: url("assets/checkbox-off.svg"); }
+  &:focus StBin { background-image: url("assets/checkbox-off-focused.svg"); }
+  &:checked StBin { background-image: url("assets/checkbox-on.svg"); }
+  &:focus:checked StBin { background-image: url("assets/checkbox-on-focused.svg"); }
+}
+
+// ---------- tooltips (upstream: always black with white text) ----------
+.dash-label, .window-caption, .screenshot-ui-tooltip {
+  background-color: $st-popover;
+  color: $st-fg;
+  border: $st-border-width solid $st-outline;
+  box-shadow: $st-pop-shadow;
+}
+
+// ---------- recording / screen-sharing indicators, screencast button ----------
+// Upstream hard-codes red/orange with near-white text; use the contrast-checked
+// status colors so the text stays readable in dark mode too.
+#panel, #panel:overview {
+  .panel-button.screen-recording-indicator {
+    @include panel_button($bg: $st-error, $fg: $st-onstatus, $style: filled);
+  }
+  .panel-button.screen-sharing-indicator {
+    @include panel_button($bg: $st-warning, $fg: $st-onstatus, $style: filled);
+  }
+  .privacy-indicator { color: $st-warning; }
+}
+.screenshot-ui-capture-button:cast {
+  .screenshot-ui-capture-button-circle { background-color: $st-error; }
+  &:hover, &:focus { .screenshot-ui-capture-button-circle { background-color: mix($st-onstatus, $st-error, 10%); } }
+  &:active { .screenshot-ui-capture-button-circle { background-color: mix($st-fg, $st-error, 15%); } }
+}

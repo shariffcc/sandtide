@@ -1,0 +1,38 @@
+// App Icons Taskbar (aztaskbar@aztaskbar.gitlab.com) in the top bar.
+// Its running/focused indicator lines are drawn in code from its own settings
+// (indicator-color-*), so they can't be themed here; see the README suggestions.
+
+#panel .azTaskbar-BaseIcon {
+  border-radius: $st-radius-sm;
+  border: $st-border-width solid transparent;
+
+  &:hover { border-color: $st-outline; box-shadow: $st-pop-shadow; }
+  &:active, &.pressed { box-shadow: none; }
+  &:checked, &:focus { border-color: $st-outline; }
+}
+
+#panel .azTaskbar-favorite { background-color: transparent; }
+
+.azTaskbar-Tooltip {
+  border: $st-border-width solid $st-outline;
+  box-shadow: $st-pop-shadow;
+  border-radius: $st-radius-sm;
+}
+
+.azTaskbar-notification-badge {
+  color: $st-onstatus;
+  background-color: $st-error;
+  border-color: $st-outline;
+}
+
+.azTaskbar-multi-window-indicator {
+  background-color: $st-popover;
+  color: $st-fg;
+  border: $st-border-width solid $st-outline;
+  box-shadow: none;
+}
+
+.azTaskbar-window-preview {
+  @extend %st-floating;
+  border-radius: $st-radius;
+}

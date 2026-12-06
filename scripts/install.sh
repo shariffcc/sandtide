@@ -3,18 +3,18 @@
 #
 #   ./scripts/install.sh                     interactive (asks for the accent)
 #   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
-#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk)
+#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, switcher)
 #   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
 #                                            neofetch extras | editor)
 #   ./scripts/install.sh --dry-run           show what would change
 #
-# Components (default: all available): terminal gtk
+# Components (default: all available): terminal gtk switcher
 # Undo everything with ./scripts/uninstall.sh
 
 # shellcheck source=lib/common.sh
 . "$(dirname "$0")/lib/common.sh"
 
-COMPONENTS_ALL="terminal gtk"
+COMPONENTS_ALL="terminal gtk switcher"
 ONLY=""
 SKIP=""
 ACCENT_ARG=""
@@ -190,8 +190,39 @@ install_gtk() {
 	copy "$REPO/themes/gtk4/$NAME_LC-$mode.css" "$g4/gtk.css"
 
 	# Switch helper (the Phase 4 auto-switcher calls the same script)
+	local light dark
+	# shellcheck source=/dev/null
+	. "$REPO/terminal/gnome-terminal/uuids"
 	render "$REPO/src/gtk/apply-mode.sh" "$CONFIG/$NAME_LC/apply-mode.sh"
+	[ "$DRY_RUN" = 1 ] || sed -i -e "s|@GT_LIGHT@|$light|" -e "s|@GT_DARK@|$dark|" "$CONFIG/$NAME_LC/apply-mode.sh"
 	run chmod +x "$CONFIG/$NAME_LC/apply-mode.sh"
+}
+
+# ---------- switcher ----------
+install_switcher() {
+	has systemctl || { warn "no systemd: light/dark switching stays manual (run ~/.config/$NAME_LC/apply-mode.sh)"; return 0; }
+	[ -f "$CONFIG/$NAME_LC/apply-mode.sh" ] || [ "$DRY_RUN" = 1 ] ||
+		{ warn "install the gtk component first: the switcher runs its apply-mode.sh"; return 0; }
+	step "Light/dark switcher (systemd user service)"
+	if has htop; then
+		local h="$CONFIG/htop/htoprc"
+		track "$h"
+		if [ "$DRY_RUN" != 1 ]; then
+			mkdir -p "$(dirname "$h")"
+			[ -f "$h" ] || printf '# Created by %s so its light/dark switcher can set the color scheme.
+' "$NAME" > "$h"
+			grep -q '^color_scheme=' "$h" || printf 'color_scheme=0\n' >> "$h"
+		fi
+	fi
+	local unit="$NAME_LC-mode.service"
+	render "$REPO/src/switcher/watch-mode.sh" "$CONFIG/$NAME_LC/watch-mode.sh"
+	run chmod +x "$CONFIG/$NAME_LC/watch-mode.sh"
+	render "$REPO/src/switcher/mode.service" "$CONFIG/systemd/user/$unit"
+	run systemctl --user daemon-reload
+	run systemctl --user enable "$unit" >/dev/null 2>&1
+	run systemctl --user restart "$unit"
+	manifest_add "systemd $unit"
+	info "enabled $unit: it re-applies the theme whenever Light/Dark changes"
 }
 
 install_editor_schemes() {
@@ -233,6 +264,8 @@ if want gtk; then
 	install_gtk
 	skip editor || install_editor_schemes
 fi
+
+want switcher && install_switcher
 
 step "Done."
 info "Backups and the change log: $STATE_DIR"
