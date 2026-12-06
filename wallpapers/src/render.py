@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# Render the Sandtide wallpapers (light + dark pairs) from src/tokens.json.
+#
+#   python3 -I wallpapers/src/render.py [--accent cyan] [--out themes/wallpapers] [--size 3840x2160]
+#
+# Flat shapes, ink outline and a hard offset pop shadow, like the rest of the theme.
+# Writes <out>/<name>-<design>-<mode>.png and <out>/<name>.xml.in (GNOME background list;
+# @DIR@ is replaced with the install folder). Colors come only from the tokens.
+
+import json
+import math
+import os
+import sys
+
+import gi
+
+gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import GdkPixbuf  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+
+
+def arg(k, d):
+	a = sys.argv
+	return a[a.index('--' + k) + 1] if '--' + k in a else d
+
+
+T = json.load(open(os.path.join(ROOT, 'src/tokens.json')))
+conf = open(os.path.join(ROOT, 'theme.conf')).read()
+NAME = next((ln.split('=', 1)[1].strip() for ln in conf.splitlines() if ln.startswith('NAME=')), 'Sandtide')
+NAME_LC = NAME.lower()
+ACCENT = arg('accent', 'cyan')
+OUT = os.path.join(ROOT, arg('out', 'themes/wallpapers'))
+W, H = (int(v) for v in arg('size', '3840x2160').split('x'))
+if ACCENT not in T['accents']:
+	sys.exit(f"unknown accent '{ACCENT}' (choose: {' '.join(T['accents'])})")
+
+K = H / 2160  # all geometry below is in 3840x2160 units
+OW = 5 * K  # outline
+SX, SY = 9 * K, 15 * K  # pop shadow offset (the site's 1.5px 2.5px, scaled)
+
+
+class Pen:
+	def __init__(self, t, dark):
+		self.t = t
+		self.ink = t['muted'] if dark else t['edge']
+		self.pop = t['line'] if dark else t['pop']
+
+	def solid(self, d, fill):
+		return (f'<path d="{d}" fill="{self.pop}" transform="translate({SX:.1f} {SY:.1f})"/>'
+			f'<path d="{d}" fill="{fill}" stroke="{self.ink}" stroke-width="{OW:.1f}" stroke-linejoin="round"/>')
+
+	def rect(self, x, y, w, h, r, fill):
+		x, y, w, h, r = (v * K for v in (x, y, w, h, r))
+		d = (f'M{x + r:.1f} {y:.1f}H{x + w - r:.1f}A{r:.1f} {r:.1f} 0 0 1 {x + w:.1f} {y + r:.1f}V{y + h - r:.1f}'
+			f'A{r:.1f} {r:.1f} 0 0 1 {x + w - r:.1f} {y + h:.1f}H{x + r:.1f}A{r:.1f} {r:.1f} 0 0 1 {x:.1f} {y + h - r:.1f}'
+			f'V{y + r:.1f}A{r:.1f} {r:.1f} 0 0 1 {x + r:.1f} {y:.1f}Z')
+		return self.solid(d, fill)
+
+	def disc(self, cx, cy, r, fill):
+		cx, cy, r = cx * K, cy * K, r * K
+		return self.solid(f'M{cx - r:.1f} {cy:.1f}a{r:.1f} {r:.1f} 0 1 0 {2 * r:.1f} 0a{r:.1f} {r:.1f} 0 1 0 {-2 * r:.1f} 0Z', fill)
+
+
+def grid(t, step=80):
+	s = step * K
+	lines = ''.join(f'M{x * s:.1f} 0V{H}' for x in range(1, int(W / s) + 1))
+	lines += ''.join(f'M0 {y * s:.1f}H{W}' for y in range(1, int(H / s) + 1))
+	return f'<path d="{lines}" stroke="{t["grid"]}" stroke-width="{max(1, 2 * K):.1f}" fill="none"/>'
+
+
+def wave(base, amp, length, phase=0):
+	"""A smooth wave band from the left edge to the right, filled down to the bottom."""
+	x = -400 - phase
+	d = f'M{x * K:.1f} {base * K:.1f}'
+	first = True
+	while x < 3840 + 400:
+		if first:
+			d += f'Q{(x + length / 4) * K:.1f} {(base - amp) * K:.1f} {(x + length / 2) * K:.1f} {base * K:.1f}'
+			first = False
+		else:
+			d += f'T{(x + length / 2) * K:.1f} {base * K:.1f}'
+		x += length / 2
+	return d + f'V{(2160 + 200) * K:.1f}H{-400 * K:.1f}Z'
+
+
+def tide(p, t):
+	"""Sea bands in the accent ramp, a sand dune and the sun."""
+	g = p.disc(2920, 600, 250, t['sun'])
+	g += p.rect(560, 380, 520, 120, 60, t['sheet']) + p.rect(820, 560, 360, 100, 50, t['sheet'])
+	g += p.solid(wave(1240, 70, 1500, 200), t['ctile'])
+	g += p.solid(wave(1420, 80, 1200, 650), t['c1'])
+	g += p.solid(wave(1610, 90, 1000, 120), t['c2'])
+	# sand: one long dune rising to the right
+	dune = (f'M{-200 * K:.1f} {1980 * K:.1f}C{900 * K:.1f} {1700 * K:.1f} {2300 * K:.1f} {2020 * K:.1f} '
+		f'{4100 * K:.1f} {1720 * K:.1f}V{2400 * K:.1f}H{-200 * K:.1f}Z')
+	g += p.solid(dune, t['sun'])
+	return g
+
+
+def tiles(p, t):
+	"""Loose rows of tiles in the tile families around an empty middle."""
+	fams = ['ctile', 'violet', 'orange', 'mint', 'slate', 'sun', 'rose', 'peri']
+	spots = [(300, 260, 240), (700, 180, 160), (3300, 240, 220), (2980, 520, 150), (240, 1640, 200),
+		(620, 1840, 150), (3360, 1580, 260), (2960, 1880, 160), (1180, 300, 110), (2560, 1900, 110),
+		(3620, 980, 120), (180, 980, 130)]
+	g = ''
+	for i, (x, y, s) in enumerate(spots):
+		f = t[fams[i % len(fams)]]
+		g += p.disc(x + s / 2, y + s / 2, s / 2, f) if i % 3 == 2 else p.rect(x, y, s, s, s * 0.22, f)
+	# the accent in the middle: a small chip like the site's logo node
+	g += p.rect(1720, 1000, 400, 160, 80, t['c1']) + p.disc(1800, 1080, 36, t['c2'])
+	return g
+
+
+DESIGNS = {'tide': ('Tide', tide), 'tiles': ('Tiles', tiles)}
+
+
+def render(svg, path):
+	ld = GdkPixbuf.PixbufLoader.new_with_type('svg')
+	ld.set_size(W, H)
+	ld.write(svg.encode())
+	ld.close()
+	ld.get_pixbuf().savev(path, 'png', ['compression'], ['9'])
+
+
+def main():
+	os.makedirs(OUT, exist_ok=True)
+	xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">',
+		f'<!-- {NAME} wallpapers, generated by wallpapers/src/render.py -->', '<wallpapers>']
+	for key, (label, draw) in DESIGNS.items():
+		files = {}
+		for mode in ('light', 'dark'):
+			t = {**T[mode], **T['accents'][ACCENT][mode]['colors']}
+			p = Pen(t, mode == 'dark')
+			svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
+				f'<rect width="{W}" height="{H}" fill="{t["paper"]}"/>{grid(t)}{draw(p, t)}</svg>')
+			f = f'{NAME_LC}-{key}-{mode}.png'
+			render(svg, os.path.join(OUT, f))
+			files[mode] = (f, t['paper'])
+		xml += ['\t<wallpaper deleted="false">', f'\t\t<name>{NAME} {label}</name>',
+			f'\t\t<filename>@DIR@/{files["light"][0]}</filename>',
+			f'\t\t<filename-dark>@DIR@/{files["dark"][0]}</filename-dark>',
+			'\t\t<options>zoom</options>', '\t\t<shade_type>solid</shade_type>',
+			f'\t\t<pcolor>{files["light"][1]}</pcolor>', f'\t\t<scolor>{files["dark"][1]}</scolor>',
+			'\t</wallpaper>']
+		print(f'wrote {OUT}/{NAME_LC}-{key}-{{light,dark}}.png ({W}x{H})')
+	xml.append('</wallpapers>')
+	with open(os.path.join(OUT, f'{NAME_LC}.xml.in'), 'w') as fh:
+		fh.write('\n'.join(xml) + '\n')
+
+
+if __name__ == '__main__':
+	main()

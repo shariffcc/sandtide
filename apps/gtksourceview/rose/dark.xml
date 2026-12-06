@@ -13,11 +13,11 @@
   <color name="fg2"        value="#d8cfc1"/>
   <color name="muted"      value="#aaa193"/>
   <color name="rule"       value="#3a362e"/>
-  <color name="sel"        value="#714e59"/>
-  <color name="cursor"     value="#ce94a5"/>
-  <color name="accent"     value="#efbac9"/>
+  <color name="sel"        value="#764d49"/>
+  <color name="cursor"     value="#d7938c"/>
+  <color name="accent"     value="#f8b9b2"/>
   <color name="mark"       value="#4a3f1c"/>
-  <color name="red"        value="#c77a91"/>
+  <color name="red"        value="#ca7c6f"/>
   <color name="green"      value="#6cc47e"/>
   <color name="yellow"     value="#a68f42"/>
   <color name="blue"       value="#808dcf"/>

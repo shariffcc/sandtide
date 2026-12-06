@@ -3,12 +3,14 @@
 #
 #   ./scripts/install.sh                     interactive (asks for the accent)
 #   ./scripts/install.sh --accent violet     pick the accent directly; rerun to change it
-#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, switcher)
+#   ./scripts/install.sh --only gtk          install selected components only (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, switcher)
 #   ./scripts/install.sh --skip neofetch,vim skip parts (font ghostty gnome-terminal starship shell vim
-#                                            neofetch extras | editor | dock)
+#                                            neofetch extras | editor | dock |
+#                                            vscode firefox chrome qt telegram flatpak)
+#   ./scripts/install.sh --with vscode       also install opt-in parts (vscode: replaces your VS Code theme)
 #   ./scripts/install.sh --dry-run           show what would change
 #
-# Components (default: all available): terminal gtk shell icons cursor switcher
+# Components (default: all available): terminal gtk shell icons cursor apps wallpaper fonts switcher
 # Undo everything with ./scripts/uninstall.sh
 
 # shellcheck source=lib/common.sh
@@ -17,10 +19,18 @@
 . "$(dirname "$0")/lib/shell.sh"
 # shellcheck source=lib/icons.sh
 . "$(dirname "$0")/lib/icons.sh"
+# shellcheck source=lib/desktop.sh
+. "$(dirname "$0")/lib/desktop.sh"
+# App themes (Phase 6): one lib per app, each defines install_<app>
+for _lib in "$(dirname "$0")"/lib/apps-*.sh; do
+	# shellcheck source=/dev/null
+	[ -f "$_lib" ] && . "$_lib"
+done
 
-COMPONENTS_ALL="terminal gtk shell icons cursor switcher"
+COMPONENTS_ALL="terminal gtk shell icons cursor apps wallpaper fonts switcher"
 ONLY=""
 SKIP=""
+WITH=""
 ACCENT_ARG=""
 while [ $# -gt 0 ]; do
 	case "$1" in
@@ -30,8 +40,10 @@ while [ $# -gt 0 ]; do
 		--only=*) ONLY="${1#*=}" ;;
 		--skip) SKIP="${2:-}"; shift ;;
 		--skip=*) SKIP="${1#*=}" ;;
+		--with) WITH="${2:-}"; shift ;;
+		--with=*) WITH="${1#*=}" ;;
 		--dry-run|-n) DRY_RUN=1 ;;
-		-h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		-h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) die "unknown option: $1" ;;
 	esac
 	shift
@@ -298,6 +310,18 @@ fi
 
 want icons && install_icons
 want cursor && install_cursor
+if want apps; then
+	for _app in flatpak vscode firefox chrome qt telegram; do
+		declare -F "install_$_app" >/dev/null || continue
+		# opt-in parts change something you chose yourself (your VS Code theme)
+		if [ "$_app" = vscode ] && [[ ",$WITH," != *",vscode,"* ]]; then
+			info "vscode — not installed (opt-in: --with vscode)"; continue
+		fi
+		skip "$_app" || "install_$_app"
+	done
+fi
+want wallpaper && install_wallpaper
+want fonts && install_fonts
 want switcher && install_switcher
 
 step "Done."

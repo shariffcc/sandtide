@@ -9,6 +9,10 @@
 #   gitinclude <path>       include.path added to ~/.gitconfig: unset on uninstall
 #   gsetting <schema> <key> <old-value>   gsettings key changed: set back on uninstall
 #   systemd <unit>          systemd user unit enabled: disable + stop on uninstall
+#   gsettingdir <dir> <schema> <key> <old>   same as gsetting, for a schema outside the system dir
+#   jsblock <path>          marked "// >>> name >>>" block in a JS file (Firefox user.js)
+#   jsonkey <file> <key> <old>   top-level key in a JSONC file (VS Code settings.json)
+#   vscode-ext <id>         VS Code extension installed: uninstall it
 # A path is backed up only the FIRST time, so reinstalling never overwrites your original.
 
 set -euo pipefail

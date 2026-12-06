@@ -14,7 +14,7 @@
 // gradients or blur. Flat fills, ink outline (h.sw), hard offset shadow (h.shadow).
 // h.small is true for the 16/24 px buckets: drop fine detail there.
 
-import { FAMILIES } from '../folders.mjs';
+import { FAMILIES, luminance, LIGHT_FILL } from '../folders.mjs';
 
 export { FAMILIES };
 
@@ -32,10 +32,11 @@ export function helpers(def, t, opts = {}) {
 	const sw = opts.sw ?? 1.5; // outline width
 	const gw = opts.gw ?? sw; // glyph stroke width
 	const k = opts.shadowK ?? 1;
-	const ink = dark ? t.muted : t.edge;
 	const pop = dark ? t.line : t.pop;
 	const fam = (name) => FAMILIES[name].map((n) => t[n]);
 	const [b1, b2, b3] = fam(def.family || 'slate');
+	// dark ink on light tiles (custom shapes such as mimetype pages keep the dark surface)
+	const ink = dark && (def.shape || luminance(b1) < LIGHT_FILL) ? t.muted : t.edge;
 
 	const attrs = (o = {}) => {
 		const fill = o.fill ?? 'none';

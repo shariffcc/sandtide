@@ -60,7 +60,7 @@ font-family = ""
 font-family = @MONO@
 font-feature = calt
 
-# Titlebar follows GNOME Light/Dark and the Sandtide GTK theme. (`ghostty` here made the
+# Titlebar follows GNOME Light/Dark and the Sandtide GTK theme. ('ghostty' here made the
 # window pick light/dark from its own background, so the light/dark theme pair stopped switching.)
 window-theme = system
 window-padding-x = 14
@@ -78,8 +78,9 @@ mouse-hide-while-typing = true
 );
 
 // ---------- GNOME Terminal (dconf, two fixed-UUID profiles) ----------
-export const GT_UUID = { light: '7c3e9a52-1d4b-4f6e-a8b2-5e0c1f9d3a71', dark: '0b6f2d84-93ce-4a17-b5d0-c2e8f41a6b39' };
-write('terminal/gnome-terminal/uuids', `light=${GT_UUID.light}\ndark=${GT_UUID.dark}\n`);
+// auto = the "@NAME@" profile whose colors apply-mode.sh rewrites on every Light/Dark switch
+export const GT_UUID = { light: '7c3e9a52-1d4b-4f6e-a8b2-5e0c1f9d3a71', dark: '0b6f2d84-93ce-4a17-b5d0-c2e8f41a6b39', auto: 'da5d5d84-abb9-48f4-8bf7-da3958c9ac25' };
+write('terminal/gnome-terminal/uuids', `light=${GT_UUID.light}\ndark=${GT_UUID.dark}\nauto=${GT_UUID.auto}\n`);
 for (const accent of Object.keys(T.accents)) {
 	const sections = MODES.map((mode) => {
 		const a = T.ansi[mode];

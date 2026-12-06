@@ -94,6 +94,18 @@ const USB_PLUG = 'M46 29h10q2 0 2 2v10q0 2-2 2H46Z';
 const RACK_A = 'M10 10h44q4 0 4 4v12q0 4-4 4H10q-4 0-4-4V14q0-4 4-4Z';
 const RACK_B = 'M10 34h44q4 0 4 4v12q0 4-4 4H10q-4 0-4-4V38q0-4 4-4Z';
 
+// Relative luminance of a #rrggbb color (WCAG), to pick a readable ink on light fills.
+export const luminance = (hex) => {
+	const n = parseInt(hex.slice(1, 7), 16);
+	const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+		v /= 255;
+		return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+// In dark mode the ink is light; a fill this light (e.g. the pale-sand sun) needs dark ink.
+export const LIGHT_FILL = 0.35;
+
 export function folderSVG(place, t, opts = {}) {
 	const p = PLACES[place];
 	const { style = 'tab', dark = false } = opts;
@@ -101,9 +113,9 @@ export function folderSVG(place, t, opts = {}) {
 	GW = opts.gw ?? SW;
 	SHX = 1.5 * (opts.shadowK ?? 1);
 	SHY = 2.5 * (opts.shadowK ?? 1);
-	const ink = dark ? t[opts.outline || 'muted'] : t.edge;
 	const pop = dark ? t[opts.pop || 'pop'] : t.pop;
 	const [b1, b2, b3] = FAMILIES[p.family].map((k) => t[k]);
+	const ink = dark && luminance(b1) < LIGHT_FILL ? t[opts.outline || 'muted'] : t.edge;
 	const overlay = dark ? 0.35 : 0.14;
 	const glyphColor = ink;
 	let body = '';

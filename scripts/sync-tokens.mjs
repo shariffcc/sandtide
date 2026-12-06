@@ -118,6 +118,25 @@ if (!rawLight.paper || !rawDarkOverrides.paper) throw new Error(`No :root / dark
 const light = resolveVars(rawLight);
 const dark = resolveVars({ ...rawLight, ...rawDarkOverrides });
 
+// The site's --rose is pink. The theme uses no pink: turn it toward red (hue halfway between
+// --rose and --o3, the same hue as the close pill), keeping its lightness and chroma, so every
+// rose user (icon tiles, cursor badges, ANSI red, the rose accent) reads as a pastel rose-red.
+for (const t of [light, dark]) {
+	const rose = hexToOklch(t.rose), o3 = hexToOklch(t.o3);
+	const hue = (rose.h + (((o3.h - rose.h + 540) % 360) - 180) / 2 + 360) % 360;
+	t.rose = oklchToHex({ l: rose.l, c: rose.c * 1.15, h: hue });
+}
+
+// Dark --sun: the site's value is a dark olive (yellow can't go dark without turning muddy).
+// Use a pale sand instead (user pick): the light sun's hue, L 0.80, C 0.09. The minimize pill,
+// sun tiles and wallpaper sand use it; icons/cursors switch to dark ink on fills this light.
+{
+	const sun = hexToOklch(light.sun);
+	dark.sun = oklchToHex({ l: 0.8, c: 0.09, h: (sun.h - 2 + 360) % 360 });
+}
+// The sun accent's dark tiers would be olive at the yellow hue: lean it toward gold/amber.
+const SUN_ACCENT_HUE_SHIFT = -14;
+
 // ---------- ANSI palettes ----------
 // Hue + family come from the tokens; only OKLCH lightness moves (and chroma is
 // lifted to CHROMA_FLOOR so pastel sources still read as a hue) until the color
@@ -230,7 +249,9 @@ function accentShape(names) {
 	if (!names.length) return null; // cyan = the site's own values, untouched
 	const fam = names.map((n) => hexToOklch(light[n]));
 	const ref = CYAN_TIERS.map((n) => hexToOklch(light[n]));
-	const hue = fam.reduce((a, b) => (b.c > a.c ? b : a)).h; // most chromatic token's hue
+	let hue = fam.reduce((a, b) => (b.c > a.c ? b : a)).h; // most chromatic token's hue
+	// yellow turns olive at the dark tiers: lean the sun accent toward gold/amber
+	if (names.includes('sun')) hue = (hue + SUN_ACCENT_HUE_SHIFT + 360) % 360;
 	const nearest = (f) => ref.reduce((a, b) => (Math.abs(b.l - f.l) < Math.abs(a.l - f.l) ? b : a));
 	const k = Math.max(...fam.map((f) => f.c / nearest(f).c));
 	return { hue, k: Math.min(1.2, Math.max(0.3, k)) };
@@ -270,13 +291,11 @@ for (const [name, names] of Object.entries(ACCENT_FAMILIES)) {
 }
 
 // ---------- titlebar pills ----------
-// Close pill: the site's --rose is pink next to sun/m2, so derive a pastel red. Hue is
-// halfway between --rose and --o3 (red), lightness a step under --o2, chroma 1.8x --m2
-// (so it sits with the green pill), reduced to fit sRGB if needed.
+// Close pill: a stronger pastel red in the (already red-shifted) --rose hue, lightness a step
+// under --o2, chroma 1.8x --m2 (so it sits with the green pill), reduced to fit sRGB if needed.
 for (const t of [light, dark]) {
-	const rose = hexToOklch(t.rose), o3 = hexToOklch(t.o3), o2 = hexToOklch(t.o2), m2 = hexToOklch(t.m2);
-	const hue = (rose.h + (((o3.h - rose.h + 540) % 360) - 180) / 2 + 360) % 360;
-	t['pill-close'] = oklchToHex({ l: o2.l - 0.04, c: m2.c * 1.8, h: hue });
+	const rose = hexToOklch(t.rose), o2 = hexToOklch(t.o2), m2 = hexToOklch(t.m2);
+	t['pill-close'] = oklchToHex({ l: o2.l - 0.04, c: m2.c * 1.8, h: rose.h });
 }
 
 // ---------- write ----------

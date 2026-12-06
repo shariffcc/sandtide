@@ -9,7 +9,7 @@ font-family = ""
 font-family = @MONO@
 font-feature = calt
 
-# Titlebar follows GNOME Light/Dark and the Sandtide GTK theme. (`ghostty` here made the
+# Titlebar follows GNOME Light/Dark and the Sandtide GTK theme. ('ghostty' here made the
 # window pick light/dark from its own background, so the light/dark theme pair stopped switching.)
 window-theme = system
 window-padding-x = 14

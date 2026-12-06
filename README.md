@@ -9,7 +9,7 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 - pastel tile colors
 - JetBrains Mono
 
-> **Status: work in progress.** The terminal, GTK, Shell, icons, cursor and the light/dark switcher can be installed today. The table below shows what's done.
+> **Status: work in progress.** The terminal, GTK, Shell, icons, cursor, app themes and the light/dark switcher can be installed today. The table below shows what's done.
 
 ## What it covers
 
@@ -23,8 +23,9 @@ It uses the design language of [shariff.cc](https://shariff.cc):
 | Automatic light/dark switching for GTK3, GTK4, Shell, terminal, editors and htop | ✅ done |
 | Icons: folders, places, ~500 app names, ~110 file types (rest inherit Yaru/Adwaita) | ✅ done |
 | Cursor (light + dark, follows the mode) | ✅ done |
-| VS Code, Chrome/Brave, Firefox, Qt/Kvantum, Telegram | planned |
-| Wallpapers, login screen, boot splash | planned, opt-in |
+| Apps: VS Code, Firefox, Chrome, KDE/Qt (color schemes + Kvantum), Telegram, Flatpak GTK sharing | ✅ done (see [App themes](#app-themes)) |
+| Wallpapers (Tide and Tiles, light + dark pairs that switch with the mode) and JetBrains Mono fonts | ✅ done |
+| Login screen, boot splash | planned, opt-in |
 
 **Target:** Ubuntu 24.04 LTS, GNOME 46, Wayland. Other GNOME 46+ distros will probably work too, but they are untested.
 
@@ -37,7 +38,7 @@ Pick one of 8 accents when you install. Each one is built from the site's tile c
 ```sh
 ./scripts/install.sh                       # interactive: asks for the accent
 ./scripts/install.sh --accent violet       # or set it directly; run again to change it
-./scripts/install.sh --only gtk            # install one component (terminal, gtk, shell, icons, cursor, switcher)
+./scripts/install.sh --only gtk            # install one component (terminal, gtk, shell, icons, cursor, apps, wallpaper, fonts, switcher)
 ./scripts/install.sh --skip neofetch,vim   # leave parts out
 ./scripts/install.sh --dry-run             # show what would change
 ./scripts/uninstall.sh                     # restore everything exactly as it was
@@ -53,7 +54,9 @@ No sudo needed. The GTK part needs `sassc` (`sudo apt install sassc`); without i
 The `switcher` component adds a small systemd user service (`sandtide-mode.service`). It watches GNOME's Light/Dark setting and switches:
 - the GTK3 theme and the GNOME Shell theme
 - the GTK4/libadwaita `gtk.css` (GTK 4.14 can't switch inside one file, so there is one file per mode)
+- the icon and cursor themes
 - the GNOME Terminal profile, the gedit color scheme and htop's color scheme
+- KDE/Qt colors in `~/.config/kdeglobals`
 
 Ghostty and Text Editor follow the setting on their own. GTK3 apps change straight away. **Open GTK4/libadwaita apps (Files, Settings, Text Editor) keep their old colors until you restart them.** GTK 4.14 reads `gtk.css` only at startup. To apply by hand: `~/.config/sandtide/apply-mode.sh`.
 
@@ -94,12 +97,29 @@ node scripts/gen-editor.mjs      # Text Editor / gedit schemes
 
 Never hand-edit hex values. Change the source or the derivation rules in `scripts/sync-tokens.mjs`.
 
+### App themes
+
+The `apps` component (skip any part with `--skip vscode,firefox,chrome,qt,telegram,flatpak`):
+
+| App | What the installer does | By hand |
+|---|---|---|
+| VS Code (opt-in: `--with vscode`) | installs the Sandtide extension (.vsix) and sets `window.autoDetectColorScheme` plus the preferred light/dark themes, so it follows GNOME | reload open windows |
+| Firefox (Flatpak or deb) | `userChrome.css` / `userContent.css` with a light and a dark block, and `user.js` turns on `toolkit.legacyUserProfileCustomizations.stylesheets` | restart Firefox; if `ui.systemUsesDarkTheme` is set in about:config, reset it |
+| Chrome | builds two unpacked themes in `~/.local/share/sandtide/chrome/` | chrome://extensions → Developer mode → Load unpacked → pick Light or Dark |
+| KDE/Qt (Filelight, Kdenlive) | KDE color schemes, written to `~/.config/kdeglobals` (KDE Flatpaks read it) and switched with the mode; a Kvantum theme in `~/.config/Kvantum/` | Kdenlive: Settings → Color Theme → Sandtide. Kvantum: `sudo apt install qt5-style-kvantum qt6-style-kvantum`, pick it in Kvantum Manager, set `QT_STYLE_OVERRIDE=kvantum` |
+| Telegram | builds `Sandtide-Light/Dark.tdesktop-theme` in `~/.local/share/sandtide/telegram/` | Settings → Chat Settings → Chat background → Choose from file. Apply Light with night mode off, then Dark with night mode on |
+| Flatpak apps | user override sharing `~/.config/gtk-3.0`, `gtk-4.0` and `~/.themes` read-only, so GTK Flatpaks (Bottles, Lutris) get the theme | restart open Flatpak apps |
+
 ## Known limits
 
 - The GTK4/libadwaita overrides are unofficial. They are limited to color and radius tokens, and a GNOME update may break them.
 - GNOME 46 has no system accent-color picker, so the accent comes from the installer.
 - Snap apps don't read themes from `~/.themes`.
-- Flatpak apps need an override. The installer will offer it.
+- Flatpak apps get the theme through a user override (the `flatpak` part). Electron apps (Discord, WhatsApp) only follow Light/Dark; theming them needs client mods, which this project doesn't support. LocalSend (Flutter) and AnyDesk ignore GTK themes.
+- Chrome themes are fixed colors and don't follow Light/Dark. Chrome's own "GTK" mode doesn't show Sandtide when Chrome runs on GTK4.
+- The Firefox CSS uses Firefox 161's variable names and may need an update after a Firefox upgrade.
+- Telegram can't be themed from outside the app: apply each theme once. Kdenlive keeps its own color theme choice, and Kvantum doesn't switch with the mode.
+- VS Code: only the default profile in `~/.config/Code` is changed. With Settings Sync on, the three keys reach your other machines.
 - GTK2 apps (for example GIMP 2.10) can't use the theme.
 - Open GTK4/libadwaita apps keep their colors until they are restarted (GTK 4.14 reads `gtk.css` only at startup).
 

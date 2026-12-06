@@ -32,6 +32,16 @@ tac "$MANIFEST" | while read -r kind path extra; do
 			[ "$DRY_RUN" = 1 ] || rmdir --ignore-fail-on-non-empty "$(dirname "$path")" 2>/dev/null || true ;;
 		block)
 			if [ "$DRY_RUN" = 1 ]; then info "(dry-run) remove block from $path"; else remove_block "$path"; info "removed block from $path"; fi ;;
+		jsblock)
+			# our "// >>> name >>>" block in a JS file (Firefox user.js). At the end of the file the
+			# newline added before it goes too (byte-exact); mid-file one newline stays.
+			if [ "$DRY_RUN" = 1 ]; then info "(dry-run) remove block from $path"
+			elif [ -f "$path" ]; then
+				tmp="$(mktemp)"
+				MARK="$NAME_LC" perl -0777 -pe 's/\n\/\/ >>> \Q$ENV{MARK}\E >>>\n.*?\/\/ <<< \Q$ENV{MARK}\E <<<\n(\z)?/defined $1 ? "" : "\n"/se' "$path" > "$tmp" && cat "$tmp" > "$path"
+				rm -f "$tmp"
+				info "removed block from $path"
+			fi ;;
 		dconf)
 			if [ "$DRY_RUN" = 1 ]; then info "(dry-run) restore dconf $path"; else
 				dconf reset -f "$path"
@@ -54,6 +64,26 @@ tac "$MANIFEST" | while read -r kind path extra; do
 			if gsettings --schemadir "$path" writable "$schema" "$key" >/dev/null 2>&1; then
 				run gsettings --schemadir "$path" set "$schema" "$key" "$old"
 				info "restored $schema $key = $old"
+			fi ;;
+		vscode-ext)
+			# line: vscode-ext <publisher.name>
+			if has code; then
+				run code --uninstall-extension "$path" </dev/null >/dev/null 2>&1 || true
+				info "removed VS Code extension $path"
+			else
+				warn "code not found: remove the VS Code extension $path by hand"
+			fi ;;
+		jsonkey)
+			# line: jsonkey <file> <top-level key> <old JSON value | __absent__ | __empty__ | __nofile__>
+			key="${extra%% *}"; old="${extra#* }"
+			if ! has node; then
+				warn "node not found: set $key in $path back to $old by hand"
+			elif [ -f "$path" ]; then
+				if run node "$REPO/scripts/jsonkey.mjs" restore "$path" "$key" "$old" </dev/null; then
+					info "restored $key in $path"
+				else
+					warn "could not restore $key in $path (was: $old)"
+				fi
 			fi ;;
 		gsetting)
 			# line: gsetting <schema> <key> <old value, may contain spaces>
