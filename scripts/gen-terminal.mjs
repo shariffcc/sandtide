@@ -293,23 +293,24 @@ endif
 );
 
 // ---------- neofetch ----------
-// The site's git-branch S mark: tile outline (c1), path (c2, ink), nodes (c3, bright accent).
-const B = '${c1}';
-const P = '${c2}';
-const N = '${c3}';
-const row = (s) => `${B}│${s}${B}│`;
+// The Sandtide mark (sun over water and sand, in a ring), drawn in half blocks.
+// c1 ring (ANSI 8), c2 water (ANSI 6), c3 sun and sand (ANSI 3); install.sh sets these.
 write(
 	'terminal/cli/neofetch/logo.txt',
 	[
-		`${B}╭──────────────────────╮`,
-		row('                      '),
-		row(`${P}        ╭━━━━━━${N}●${P}      `),
-		row(`${P}        ┃             `),
-		row(`${P}        ╰━━━${N}●${P}━━╮      `),
-		row(`${P}               ┃      `),
-		row(`${P}       ${N}●${P}━━━━━━━╯      `),
-		row('                      '),
-		`${B}╰──────────────────────╯`
+		'         ${c1}▄▄▄▄▄▄▄▄',
+		'     ${c1}▄▄█▀▀▀▀  ▀▀▀▀█▄▄',
+		'   ${c1}▄█▀▀    ${c3}▄██▄    ${c1}▀▀█▄',
+		'  ${c1}▄█▀     ${c3}▀████▀     ${c1}▀█▄',
+		' ${c1}▄█        ${c3}▀▀▀▀        ${c1}█▄',
+		' ${c1}██                    ▀█',
+		' ${c1}█${c2}███▄▄▄▄▄▄██████▄▄▄▄▄▄█${c1}█',
+		' ${c1}██${c2}█████████████████████${c1}█',
+		' ${c1}▀█${c3}███${c2}████████${c3}█████${c2}████${c1}█▀',
+		'  ${c1}▀█${c3}██████████████████${c1}█▀',
+		'   ${c1}▀█${c3}████████████████${c1}█▀',
+		'     ${c1}▀▀█${c3}██████████${c1}█▀▀',
+		'         ${c1}▀▀▀▀▀▀▀▀'
 	].join('\n') + '\n'
 );
 

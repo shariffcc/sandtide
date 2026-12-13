@@ -249,7 +249,7 @@ install_vim() {
 install_neofetch() {
 	has neofetch || { info "neofetch not found — skipped"; return 0; }
 	step "neofetch logo"
-	local dir="$CONFIG/neofetch" cfg="$CONFIG/neofetch/config.conf" bright=$((ACCENT_ANSI + 8))
+	local dir="$CONFIG/neofetch" cfg="$CONFIG/neofetch/config.conf"
 	render "$REPO/terminal/cli/neofetch/logo.txt" "$dir/$NAME_LC-logo.txt"
 	track "$cfg"
 	[ "$DRY_RUN" = 1 ] && return 0
@@ -257,7 +257,7 @@ install_neofetch() {
 	sed -i \
 		-e "s|^image_backend=.*|image_backend=\"ascii\"|" \
 		-e "s|^image_source=.*|image_source=\"$dir/$NAME_LC-logo.txt\"|" \
-		-e "s|^ascii_colors=.*|ascii_colors=($ACCENT_ANSI fg $bright)|" \
+		-e "s|^ascii_colors=.*|ascii_colors=(8 6 3)|" \
 		-e "s|^colors=.*|colors=($ACCENT_ANSI fg 8 $ACCENT_ANSI 8 fg)|" \
 		"$cfg"
 	info "updated $cfg"
